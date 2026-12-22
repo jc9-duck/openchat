@@ -35,6 +35,10 @@
     { "action": "edit", "resource": "opencode.json", "effect": "ask" },
     { "action": "edit", "resource": "opencode.jsonc", "effect": "ask" },
 
+    // AWS MCP tools can change the AWS account, and the shell denies below do
+    // not cover them, so every call asks.
+    { "action": "aws-mcp_*", "resource": "*", "effect": "ask" },
+
     // Read-only inspection.
     { "action": "shell", "resource": "pwd", "effect": "allow" },
     { "action": "shell", "resource": "ls *", "effect": "allow" },
@@ -163,6 +167,10 @@
         { "action": "shell", "resource": "*$HOME*", "effect": "ask" }
       ]
     },
+
+    // The shared ask rule above would otherwise loosen explore, which has no
+    // AWS MCP access by default.
+    "explore": { "permissions": [{ "action": "aws-mcp_*", "resource": "*", "effect": "deny" }] },
 
     // Internal helper agents never need tools.
     "title": { "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }] },
