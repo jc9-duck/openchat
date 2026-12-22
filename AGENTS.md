@@ -4,7 +4,7 @@ Stable guidance for OpenCode sessions working in OpenChat. Keep this file focuse
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, and OpenCode delivery-agent configuration only. The application, infrastructure, test framework, and CI/CD workflows do not exist yet.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, and F-09 delivery-agent configuration under `.opencode/`. The application, infrastructure, test framework, and CI/CD workflows do not exist yet.
 
 - Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands.
 - Do not scaffold an application, install a toolchain, or add workflows unless the scoped issue explicitly requires it.
@@ -62,11 +62,12 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 
 ## Session, branch, and PR workflow
 
-- Use **one fresh OpenCode session per feature** and **one branch or worktree per feature**. Start the session from the repository root so this file is loaded.
-- Resume the same session for follow-up work on that feature rather than starting a new session for every prompt.
+- Use **one fresh OpenCode session per feature** and **one dedicated Git worktree per feature**, with its own branch created from the latest `main`. Do not implement features directly in the primary checkout. Start the session from the feature worktree root so this file is loaded.
+- Create each feature worktree from the latest `main`, for example with `git worktree add <path> -b <branch> origin/main`. Keep the worktree and resume the same session for follow-up work on that feature rather than starting a new session or worktree for every prompt.
 - Run independent features in parallel only when they use separate worktrees and do not contend for the same files or infrastructure.
-- Treat the GitHub issue, branch, and pull request as durable state. Do not rely on session memory for continuity.
-- Work from a GitHub issue with a stated scope. Every change follows the same path: branch from `main`, commit on that branch, push, open a PR, and merge through that PR. Never commit or push directly to `main`, including for documentation, chores, or hotfixes.
+- Treat the GitHub issue, branch, worktree, and pull request as durable state. Do not rely on session memory for continuity.
+- Work from a GitHub issue with a stated scope. Every change follows the same path: create a feature worktree and branch from `main`, commit on that branch, push, open a PR, and merge through that PR. Never commit or push directly to `main`, including for documentation, chores, or hotfixes.
+- After Jeff merges the PR to `main`, remove the feature worktree and delete the local feature branch, for example with `git worktree remove <path>` followed by `git branch -d <branch>` from the primary checkout. Confirm there is no uncommitted or unmerged work before removal; never force-remove a worktree to discard work. Keep the worktree until the PR is merged and follow-up work is complete.
 - GitHub `main` protection should require a pull request and block direct pushes, force pushes, and branch deletion. Protection enforces this workflow; it does not replace the requirement to follow it.
 - PR titles should identify the planning reference, for example `F-01: Initialize public repository baseline`. PR bodies should include a summary, verification performed, and `Closes #<issue>`.
 - Attach test evidence and QA findings to the PR.
@@ -77,7 +78,7 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 ## Delivery agents and OpenCode workflow
 
 - `.opencode/agents/` defines the TPM, developer, tester, and QA roles. `.opencode/commands/feature.md` and `.opencode/commands/idea.md` provide `/feature <issue>` and `/idea <idea>`.
-- Start a feature with `/feature <issue>` in one fresh OpenCode session from the repository root (or its dedicated worktree). Resume the same session for follow-up work; the issue, branch, and PR remain the durable record.
+- Start a feature with `/feature <issue>` in one fresh OpenCode session from its dedicated feature worktree root. Resume the same session for follow-up work; the issue, branch, worktree, and PR remain the durable record.
 - `/feature` coordinates implementation, independent test evidence, QA findings, and TPM acceptance evidence. It stops at `In review`; it never merges.
 - `/idea` creates a lightweight `type:idea` issue and places it in the Project `Idea inbox`. It does not add acceptance criteria, priority, a branch, or committed scope.
 - `opencode.jsonc` configures the development-session model and hard delivery guardrails. Amazon Ergo-1.0 is used through OpenCode where that Bedrock model is configured. This is a development-tool choice only and does not admit Ergo to OpenChat's runtime model catalog; catalog admission requires the separate license and suitability review.
