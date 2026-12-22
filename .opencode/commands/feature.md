@@ -37,7 +37,7 @@ Delegate to the `developer` subagent with a complete scope packet:
 - Documentation and test expectations.
 - Required evidence: branch, commits, PR URL, changed files, exact commands and outcomes, documentation updates, and limitations.
 
-The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` with a summary, verification, and `Closes #<issue>`. The developer must not merge or approve.
+The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` using `gh pr create --body-file <file>` with a summary, verification, and `Closes #<issue>`. The developer must not merge or approve.
 
 If the developer reports missing or ambiguous scope, resolve it with the user before proceeding. If the developer returns without a PR, send the work back.
 
@@ -51,13 +51,13 @@ Delegate to the `tester` subagent with the issue, acceptance criteria, PR/branch
 - Retest evidence after fixes.
 - A clear statement of checks that could not run because the repository has no toolchain yet.
 
-Attach the tester's evidence block to the PR. If the tester finds failures, return them to the developer with the evidence, then retest after the fix.
+Attach the tester's evidence block to the PR with `gh pr comment --body-file <file>`. If the tester finds failures, return them to the developer with the evidence, then retest after the fix.
 
 ## 5. Coordinate QA findings
 
 Delegate to the `qa` subagent with the issue, acceptance criteria, PR, and test evidence. Require review of behavior, security, accessibility, regression risk, test coverage, documentation, and PR quality.
 
-If the repository provides the `pr-review` skill and `pr-reviewer` subagent, QA uses that read-only path rather than a duplicate review checklist. Attach the resulting QA report to the PR. Return confirmed findings to the developer, then request a focused re-review after fixes.
+If the repository provides the `pr-review` skill and `pr-reviewer` subagent, QA uses that read-only path rather than a duplicate review checklist. Attach the resulting QA report to the PR with `gh pr comment --body-file <file>`. Return confirmed findings to the developer, then request a focused re-review after fixes.
 
 ## 6. TPM acceptance and handoff to Jeff
 
@@ -72,7 +72,7 @@ Before recommending acceptance:
 Then:
 
 1. Move the Project item to `In review` and the issue planning status to `In review` when tooling permits. Do not mark `Done`.
-2. Add a PR comment headed `## TPM acceptance evidence` with:
+2. Add a PR comment headed `## TPM acceptance evidence` using `gh pr comment --body-file <file>` with:
    - Acceptance-criteria checklist and evidence links.
    - Implementation/branch/PR summary.
    - Test evidence summary.

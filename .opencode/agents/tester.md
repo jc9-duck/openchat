@@ -39,15 +39,6 @@ permissions:
     resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git diff *"
-    effect: allow
-  - action: shell
-    resource: "git log *"
-    effect: allow
-  - action: shell
-    resource: "git show *"
-    effect: allow
-  - action: shell
     resource: "git branch *"
     effect: allow
   - action: shell
@@ -120,60 +111,6 @@ permissions:
     resource: "which *"
     effect: allow
   - action: shell
-    resource: "npm ci"
-    effect: allow
-  - action: shell
-    resource: "npm install"
-    effect: allow
-  - action: shell
-    resource: "npm test *"
-    effect: allow
-  - action: shell
-    resource: "npm run *"
-    effect: allow
-  - action: shell
-    resource: "npx *"
-    effect: allow
-  - action: shell
-    resource: "pnpm install *"
-    effect: allow
-  - action: shell
-    resource: "pnpm test *"
-    effect: allow
-  - action: shell
-    resource: "pnpm run *"
-    effect: allow
-  - action: shell
-    resource: "yarn install *"
-    effect: allow
-  - action: shell
-    resource: "yarn test *"
-    effect: allow
-  - action: shell
-    resource: "yarn run *"
-    effect: allow
-  - action: shell
-    resource: "bun install *"
-    effect: allow
-  - action: shell
-    resource: "bun test *"
-    effect: allow
-  - action: shell
-    resource: "bun run *"
-    effect: allow
-  - action: shell
-    resource: "node --test *"
-    effect: allow
-  - action: shell
-    resource: "playwright *"
-    effect: allow
-  - action: shell
-    resource: "vitest *"
-    effect: allow
-  - action: shell
-    resource: "tofu test *"
-    effect: allow
-  - action: shell
     resource: "opencode debug *"
     effect: allow
   - action: shell
@@ -210,7 +147,7 @@ Read the root `AGENTS.md`. If no test framework or runnable commands exist, say 
 1. Map each acceptance criterion to one or more checks, including negative, security, and tenant-isolation cases where applicable.
 2. Inspect the PR diff and existing test conventions before adding tests.
 3. Add test files only in permitted test locations. Return the list of changed test files to the TPM so the developer can include them in the PR.
-4. Run the relevant checks. Record exact commands, environment assumptions, and outcomes.
+4. Run the relevant checks. Record exact commands, environment assumptions, and outcomes. Package-manager, interpreter, and test-runner commands may require user approval. Request approval rather than working around a denial; if approval is denied or unavailable, report the checks as not run.
 5. For each failure, report:
    - Acceptance criterion affected.
    - Exact command and exit result.

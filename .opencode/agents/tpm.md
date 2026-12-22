@@ -12,15 +12,6 @@ permissions:
     resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git diff *"
-    effect: allow
-  - action: shell
-    resource: "git log *"
-    effect: allow
-  - action: shell
-    resource: "git show *"
-    effect: allow
-  - action: shell
     resource: "git branch *"
     effect: allow
   - action: shell
@@ -37,9 +28,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "git switch *"
-    effect: allow
-  - action: shell
-    resource: "git checkout *"
     effect: allow
   - action: shell
     resource: "git worktree *"
@@ -218,7 +206,7 @@ Do not recommend acceptance until:
 Then:
 
 1. Move the Project item to `In review` and the issue planning status to `In review` when tooling permits. Do not mark `Done`.
-2. Add a final PR comment headed `## TPM acceptance evidence` containing the acceptance-criteria checklist, developer evidence, test evidence, QA findings, residual risks, and an explicit statement that Jeff's review and merge are still required.
+2. Add a final PR comment headed `## TPM acceptance evidence` using `gh pr comment --body-file <file>`, containing the acceptance-criteria checklist, developer evidence, test evidence, QA findings, residual risks, and an explicit statement that Jeff's review and merge are still required.
 3. Return the PR URL, verification summary, and remaining risks to the user.
 
 TPM acceptance is advisory. It never replaces Jeff's review, approval, or merge.

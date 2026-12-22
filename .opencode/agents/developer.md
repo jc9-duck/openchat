@@ -21,15 +21,6 @@ permissions:
     resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git diff *"
-    effect: allow
-  - action: shell
-    resource: "git log *"
-    effect: allow
-  - action: shell
-    resource: "git show *"
-    effect: allow
-  - action: shell
     resource: "git branch *"
     effect: allow
   - action: shell
@@ -67,12 +58,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "./.opencode/scripts/agent-push *"
-    effect: allow
-  - action: shell
-    resource: "* .opencode/scripts/agent-push *"
-    effect: allow
-  - action: shell
-    resource: "* ./.opencode/scripts/agent-push *"
     effect: allow
   - action: shell
     resource: "gh issue view *"
@@ -141,66 +126,6 @@ permissions:
     resource: "which *"
     effect: allow
   - action: shell
-    resource: "npm ci"
-    effect: allow
-  - action: shell
-    resource: "npm install"
-    effect: allow
-  - action: shell
-    resource: "npm test *"
-    effect: allow
-  - action: shell
-    resource: "npm run *"
-    effect: allow
-  - action: shell
-    resource: "pnpm install *"
-    effect: allow
-  - action: shell
-    resource: "pnpm test *"
-    effect: allow
-  - action: shell
-    resource: "pnpm run *"
-    effect: allow
-  - action: shell
-    resource: "yarn install *"
-    effect: allow
-  - action: shell
-    resource: "yarn test *"
-    effect: allow
-  - action: shell
-    resource: "yarn run *"
-    effect: allow
-  - action: shell
-    resource: "bun install *"
-    effect: allow
-  - action: shell
-    resource: "bun test *"
-    effect: allow
-  - action: shell
-    resource: "bun run *"
-    effect: allow
-  - action: shell
-    resource: "tsc *"
-    effect: allow
-  - action: shell
-    resource: "vite *"
-    effect: allow
-  - action: shell
-    resource: "playwright *"
-    effect: allow
-  - action: shell
-    resource: "tofu fmt *"
-    effect: allow
-  - action: shell
-    resource: "tofu validate *"
-    effect: allow
-  - action: shell
-    resource: "tofu plan *"
-    effect: allow
-  - action: shell
-    resource: "tofu test *"
-    effect: allow
-  - action: shell
     resource: "opencode debug *"
     effect: allow
   - action: shell
@@ -246,7 +171,7 @@ Read the root `AGENTS.md` and the relevant approved-plan sections supplied with 
 
 1. Review `git status`, the complete diff, and `git diff --check`.
 2. Confirm only intended files are present and no `.env`, credential, state, or generated files are staged.
-3. Run only commands that actually exist in the repository. Record exact commands and outcomes; never claim a test, build, or deployment that did not run.
+3. Run only commands that actually exist in the repository. Record exact commands and outcomes; never claim a test, build, or deployment that did not run. Package managers, interpreters, test runners, and infrastructure commands are not pre-allowed; request approval rather than working around a denial.
 4. Commit on the feature branch with a descriptive message.
 5. Push the explicit feature branch through the validated wrapper: `.opencode/scripts/agent-push <branch>`. Raw `git push` is denied by policy. The wrapper refuses `main`, wildcard/multi-refspec, forced, and detached-HEAD pushes. If the wrapper is unavailable or rejects the branch, stop and ask; do not work around the policy.
 6. Open a PR titled `<F-XX>: <issue title>` with a body containing:
@@ -254,6 +179,7 @@ Read the root `AGENTS.md` and the relevant approved-plan sections supplied with 
    - Verification performed, including exact commands and anything not run.
    - Test and QA evidence when available.
    - `Closes #<issue>`.
+   Use `gh pr create --body-file <file>` so the body is passed safely.
 7. Do not merge, approve, submit a PR review, change branch protection, or approve a deployment.
 
 ## Handoff back to TPM
