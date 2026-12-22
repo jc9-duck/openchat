@@ -1,0 +1,64 @@
+#!/bin/sh
+# Create a GitHub issue from tmp/ title/body files with an optional label.
+#
+# Usage: .opencode/scripts/agent-issue-create <tmp/title-file> <tmp/body-file> [label]
+#
+# Raw gh issue create with quoted title text is denied by policy. This wrapper
+# keeps title/body content off the permission-matched command line.
+
+set -eu
+
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+  echo "usage: .opencode/scripts/agent-issue-create <tmp/title-file> <tmp/body-file> [label]" >&2
+  exit 2
+fi
+
+label=${3:-}
+case "$label" in
+  "" | type:* | area:* | priority:* | needs-triage | blocked | demo | post-mvp) ;;
+  *)
+    echo "agent-issue-create: label is not allowed" >&2
+    exit 2
+    ;;
+esac
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "agent-issue-create: not inside a Git work tree" >&2
+  exit 2
+}
+cd "$repo_root"
+
+resolve_tmp_file() {
+  case "$1" in
+    tmp/*) file=$1 ;;
+    "$repo_root"/tmp/*) file=${1#"$repo_root"/} ;;
+    *)
+      echo "agent-issue-create: file must be under tmp/" >&2
+      exit 2
+      ;;
+  esac
+  case "$file" in
+    *'..'* | *'//'* | *[[:space:]]*)
+      echo "agent-issue-create: file path is not safe" >&2
+      exit 2
+      ;;
+  esac
+  if [ -L "$file" ] || [ ! -f "$file" ]; then
+    echo "agent-issue-create: file must be a regular file under tmp/" >&2
+    exit 2
+  fi
+  printf '%s\n' "$file"
+}
+
+title_file=$(resolve_tmp_file "$1") || exit 2
+body_file=$(resolve_tmp_file "$2") || exit 2
+
+title=$(cat "$title_file")
+
+if [ -n "$label" ]; then
+  echo "agent-issue-create: creating issue with label $label"
+  exec gh issue create --title "$title" --body-file "$body_file" --label "$label"
+fi
+
+echo "agent-issue-create: creating issue"
+exec gh issue create --title "$title" --body-file "$body_file"

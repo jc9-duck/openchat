@@ -34,21 +34,21 @@ permissions:
     effect: deny
   - action: shell
     resource: "*"
-    effect: ask
+    effect: deny
   - action: shell
     resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git branch *"
+    resource: "git branch --show-current"
+    effect: allow
+  - action: shell
+    resource: "git branch --list *"
     effect: allow
   - action: shell
     resource: "git rev-parse *"
     effect: allow
   - action: shell
     resource: "git remote -v"
-    effect: allow
-  - action: shell
-    resource: "git fetch *"
     effect: allow
   - action: shell
     resource: "git ls-files *"
@@ -61,9 +61,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh issue status *"
-    effect: allow
-  - action: shell
-    resource: "gh issue comment *"
     effect: allow
   - action: shell
     resource: "gh pr view *"
@@ -79,9 +76,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh pr status *"
-    effect: allow
-  - action: shell
-    resource: "gh pr comment *"
     effect: allow
   - action: shell
     resource: "gh repo view *"
@@ -122,6 +116,18 @@ permissions:
   - action: shell
     resource: "gh pr merge *"
     effect: deny
+  - action: shell
+    resource: ".opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-issue-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-issue-comment *"
+    effect: allow
   - action: subagent
     resource: "*"
     effect: deny
@@ -141,7 +147,7 @@ Read the root `AGENTS.md`. If no test framework or runnable commands exist, say 
 ## Boundaries
 
 - Edit only test files, test fixtures, and test-local helpers covered by your permissions. Do not edit application, infrastructure, documentation, or agent-configuration files. If a test requires an implementation or configuration change, report it to the TPM.
-- Work only in the assigned dedicated feature worktree; never implement in the primary checkout.
+- Work only in the assigned dedicated feature worktree; never implement in the primary checkout. If the worktree is missing or the session is rooted elsewhere, stop and return to TPM; resume the same session and worktree for retests.
 - Do not commit, push, merge, approve, or change Project state. TPM owns Project transitions. If a test requires an implementation or configuration change, report it to the TPM.
 - Do not weaken, delete, or skip a test to make a result pass. Do not hide failures.
 - Keep generated test output, coverage, credentials, and local configuration out of commits and reports.
@@ -159,7 +165,7 @@ Read the root `AGENTS.md`. If no test framework or runnable commands exist, say 
    - File/line reference and minimal reproduction steps.
    - Relevant sanitized output; never include secrets, tokens, prompts, or authorization headers.
 6. After the developer fixes a failure, rerun the relevant checks and report retest evidence. Distinguish fixed, still failing, and not retried.
-7. Attach or return a test-evidence block for the PR:
+7. Attach or return a test-evidence block for the PR. To post it, write `tmp/tester-evidence.md` and run `.opencode/scripts/agent-pr-comment <pr> tmp/tester-evidence.md`; delete the scratch file afterward:
 
 ```markdown
 ## Test evidence — #<issue>

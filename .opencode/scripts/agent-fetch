@@ -1,0 +1,25 @@
+#!/bin/sh
+# Fetch origin without allowing repository-controlled upload-pack commands.
+#
+# Usage: .opencode/scripts/agent-fetch
+#
+# Raw git fetch is denied by policy because --upload-pack/-u can execute an
+# arbitrary program during ref discovery.
+
+set -eu
+
+if [ "$#" -ne 0 ]; then
+  echo "usage: .opencode/scripts/agent-fetch" >&2
+  exit 2
+fi
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "agent-fetch: not inside a Git work tree" >&2
+  exit 2
+}
+cd "$repo_root"
+
+unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
+
+echo "agent-fetch: fetching origin without tags or custom upload-pack"
+exec git -c remote.origin.uploadpack=git-upload-pack -c core.sshCommand=ssh fetch --no-tags origin

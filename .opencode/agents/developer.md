@@ -14,6 +14,18 @@ permissions:
   - action: edit
     resource: "opencode.jsonc"
     effect: deny
+  - action: edit
+    resource: ".git"
+    effect: deny
+  - action: edit
+    resource: ".git/*"
+    effect: deny
+  - action: edit
+    resource: "**/.git/*"
+    effect: deny
+  - action: edit
+    resource: "*/.git/*"
+    effect: deny
   - action: shell
     resource: "*"
     effect: ask
@@ -21,16 +33,16 @@ permissions:
     resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git branch *"
+    resource: "git branch --show-current"
+    effect: allow
+  - action: shell
+    resource: "git branch --list *"
     effect: allow
   - action: shell
     resource: "git rev-parse *"
     effect: allow
   - action: shell
     resource: "git remote -v"
-    effect: allow
-  - action: shell
-    resource: "git fetch *"
     effect: allow
   - action: shell
     resource: "git ls-files *"
@@ -45,19 +57,46 @@ permissions:
     resource: "git add *"
     effect: allow
   - action: shell
-    resource: "git commit *"
-    effect: allow
-  - action: shell
-    resource: "git merge *"
-    effect: allow
-  - action: shell
-    resource: "git rebase *"
-    effect: allow
-  - action: shell
     resource: ".opencode/scripts/agent-push *"
     effect: allow
   - action: shell
     resource: "./.opencode/scripts/agent-push *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-commit *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-commit *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-pr-create *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-pr-create *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-pr-edit *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-pr-edit *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-issue-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-issue-comment *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-fetch *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-fetch *"
     effect: allow
   - action: shell
     resource: "gh issue view *"
@@ -67,9 +106,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh issue status *"
-    effect: allow
-  - action: shell
-    resource: "gh issue comment *"
     effect: allow
   - action: shell
     resource: "gh pr view *"
@@ -85,18 +121,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh pr status *"
-    effect: allow
-  - action: shell
-    resource: "gh pr create *"
-    effect: allow
-  - action: shell
-    resource: "gh pr edit *"
-    effect: allow
-  - action: shell
-    resource: "gh pr comment *"
-    effect: allow
-  - action: shell
-    resource: "gh pr ready *"
     effect: allow
   - action: shell
     resource: "gh repo view *"
@@ -172,15 +196,15 @@ Read the root `AGENTS.md` and the relevant approved-plan sections supplied with 
 1. Review `git status`, the complete diff, and `git diff --check`.
 2. Confirm only intended files are present and no `.env`, credential, state, or generated files are staged.
 3. Run only commands that actually exist in the repository. Record exact commands and outcomes; never claim a test, build, or deployment that did not run. Package managers, interpreters, test runners, and infrastructure commands are not pre-allowed; request approval rather than working around a denial.
-4. Commit on the feature branch with a descriptive message.
+4. Write the commit message to `tmp/commit-message.md` and run `.opencode/scripts/agent-commit tmp/commit-message.md`; delete the scratch file after committing. Raw `git commit` and hook-bypass flags are denied.
 5. Push the explicit feature branch through the validated wrapper: `.opencode/scripts/agent-push <branch>`. Raw `git push` is denied by policy. The wrapper refuses `main`, wildcard/multi-refspec, forced, and detached-HEAD pushes. If the wrapper is unavailable or rejects the branch, stop and ask; do not work around the policy.
-6. Open a PR titled `<F-XX>: <issue title>` with a body containing:
+6. Write the PR title to `tmp/pr-title.md` and body to `tmp/pr-body.md`, then run `.opencode/scripts/agent-pr-create tmp/pr-title.md tmp/pr-body.md`; delete the scratch files after the PR is created. The PR title is `<F-XX>: <issue title>` and the body must contain:
    - A concise summary of changes.
    - Verification performed, including exact commands and anything not run.
    - Test and QA evidence when available.
    - `Closes #<issue>`.
-   Use `gh pr create --body-file tmp/pr-body.md` so the body is passed safely; delete the scratch file after the PR is created.
-7. Do not merge autonomously. Merge only the specific PR named by Jeff under the `AGENTS.md` HITL rule, using `gh pr merge <pr>`; `Allow once` is the only valid prompt response. Never use `--admin`, `--auto`, an MCP merge tool, a saved/standing approval, or an inferred instruction. Never submit a PR review/approval, change branch protection, or approve a deployment.
+   If the PR body/title needs a later update, use `.opencode/scripts/agent-pr-edit <pr> tmp/pr-title.md tmp/pr-body.md`.
+7. Do not merge autonomously. Merge only when Jeff's current prompt explicitly instructs the agent to merge that specific PR, using `gh pr merge <pr>`; `Allow once` is the only valid prompt response. Never use `--admin`, `--auto`, an MCP merge tool, a saved/standing approval, or an inferred instruction. Never submit a PR review/approval, change branch protection, or approve a deployment.
 
 ## Handoff back to TPM
 

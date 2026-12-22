@@ -1,0 +1,58 @@
+#!/bin/sh
+# Search open issues from a tmp/ query file, optionally filtered by label.
+#
+# Usage: .opencode/scripts/agent-issue-search <tmp/query-file> [label]
+#
+# Raw gh issue list with quoted search text is denied by policy. This wrapper
+# keeps query content off the permission-matched command line.
+
+set -eu
+
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+  echo "usage: .opencode/scripts/agent-issue-search <tmp/query-file> [label]" >&2
+  exit 2
+fi
+
+label=${2:-}
+case "$label" in
+  "" | type:* | area:* | priority:* | needs-triage | blocked | demo | post-mvp) ;;
+  *)
+    echo "agent-issue-search: label is not allowed" >&2
+    exit 2
+    ;;
+esac
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "agent-issue-search: not inside a Git work tree" >&2
+  exit 2
+}
+cd "$repo_root"
+
+case "$1" in
+  tmp/*) query_file=$1 ;;
+  "$repo_root"/tmp/*) query_file=${1#"$repo_root"/} ;;
+  *)
+    echo "agent-issue-search: query file must be under tmp/" >&2
+    exit 2
+    ;;
+esac
+
+case "$query_file" in
+  *'..'* | *'//'* | *[[:space:]]*)
+    echo "agent-issue-search: query file path is not safe" >&2
+    exit 2
+    ;;
+esac
+
+if [ -L "$query_file" ] || [ ! -f "$query_file" ]; then
+  echo "agent-issue-search: query file must be a regular file under tmp/" >&2
+  exit 2
+fi
+
+query=$(cat "$query_file")
+
+if [ -n "$label" ]; then
+  exec gh issue list --state open --label "$label" --search "$query" --json number,title,url
+fi
+
+exec gh issue list --state open --search "$query" --json number,title,url

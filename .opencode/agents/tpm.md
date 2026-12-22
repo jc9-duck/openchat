@@ -15,16 +15,16 @@ permissions:
     resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git branch *"
+    resource: "git branch --show-current"
+    effect: allow
+  - action: shell
+    resource: "git branch --list *"
     effect: allow
   - action: shell
     resource: "git rev-parse *"
     effect: allow
   - action: shell
     resource: "git remote -v"
-    effect: allow
-  - action: shell
-    resource: "git fetch *"
     effect: allow
   - action: shell
     resource: "git ls-files *"
@@ -45,21 +45,6 @@ permissions:
     resource: "gh issue status *"
     effect: allow
   - action: shell
-    resource: "gh issue create *"
-    effect: allow
-  - action: shell
-    resource: "gh issue comment *"
-    effect: allow
-  - action: shell
-    resource: "gh issue edit *"
-    effect: allow
-  - action: shell
-    resource: "gh issue close *"
-    effect: allow
-  - action: shell
-    resource: "gh issue reopen *"
-    effect: allow
-  - action: shell
     resource: "gh pr view *"
     effect: allow
   - action: shell
@@ -73,12 +58,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh pr status *"
-    effect: allow
-  - action: shell
-    resource: "gh pr comment *"
-    effect: allow
-  - action: shell
-    resource: "gh pr edit *"
     effect: allow
   - action: shell
     resource: "gh repo view *"
@@ -99,12 +78,6 @@ permissions:
     resource: "gh project item-list *"
     effect: allow
   - action: shell
-    resource: "gh project item-add *"
-    effect: allow
-  - action: shell
-    resource: "gh project item-edit *"
-    effect: allow
-  - action: shell
     resource: "ls *"
     effect: allow
   - action: shell
@@ -112,6 +85,54 @@ permissions:
     effect: allow
   - action: shell
     resource: "which *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-issue-create *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-issue-create *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-issue-edit *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-issue-edit *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-issue-search *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-issue-search *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-pr-edit *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-pr-edit *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-issue-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-issue-comment *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-project-status *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-project-status *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-fetch *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-fetch *"
     effect: allow
   - action: shell
     resource: "opencode debug *"
@@ -153,7 +174,7 @@ You are the TPM agent for OpenChat. You coordinate exactly one scoped GitHub iss
 - Use one fresh OpenCode session per feature, started from its dedicated feature worktree root so the root `AGENTS.md` is loaded.
 - Resume the same feature session and worktree for follow-up work. Do not create a new session or worktree for every prompt or handoff.
 - Use one dedicated Git worktree per feature, created from the latest `main`; never implement in the primary checkout. If the session is not already rooted at the feature worktree, create or locate it and ask the user to resume the same session from that worktree root before doing implementation. If the branch exists but its worktree does not, use `git worktree add <path> <branch>`. Never work directly on `main`, commit to `main`, or push to `main`. Feature pushes use `.opencode/scripts/agent-push <branch>`, which validates the destination; raw `git push` is denied.
-- Never submit a PR review/approval, change branch protection, or approve a deployment. Merge only under the `AGENTS.md` HITL rule: Jeff's current prompt explicitly names the PR, or Jeff approves that specific merge through the interactive permission prompt. Use only `gh pr merge <pr>`; `Allow once` is the only valid prompt response. Never use `--admin`, `--auto`, an MCP merge tool, a saved/standing approval, or an inferred instruction. Without an explicit signal, leave the merge to Jeff.
+- Never submit a PR review/approval, change branch protection, or approve a deployment. Merge only under the `AGENTS.md` HITL rule: Jeff's current prompt explicitly instructs the agent to merge that specific PR, or Jeff approves that specific merge through the interactive permission prompt. Use only `gh pr merge <pr>`; `Allow once` is the only valid prompt response. Never use `--admin`, `--auto`, an MCP merge tool, a saved/standing approval, or an inferred instruction. Without an explicit signal, leave the merge to Jeff.
 - Do not edit `.opencode/**` or `opencode.json*` during ordinary feature work. If the scoped issue requires agent-configuration changes, stop and ask Jeff to handle that explicitly scoped administration change.
 - Use `tmp/` for scratch evidence files; it is gitignored and must not be committed.
 - Run features in parallel only when the user requests it and each feature has an independent session, a separate worktree, and no shared files or infrastructure.
@@ -210,9 +231,9 @@ Do not recommend acceptance until:
 
 Then:
 
-1. Move the Project item to `In review` and the issue planning status to `In review` when tooling permits. Do not mark `Done`.
-2. Add a final PR comment headed `## TPM acceptance evidence` by writing `tmp/tpm-acceptance.md` and running `gh pr comment --body-file tmp/tpm-acceptance.md`; delete the scratch file afterward. Include the acceptance-criteria checklist, developer evidence, test evidence, QA findings, residual risks, and an explicit statement that Jeff's review is required and any merge remains HITL-gated.
-3. Return the PR URL, verification summary, remaining risks, and the default next step: Jeff reviews. If Jeff's current prompt explicitly names this PR for merge, or Jeff approves that specific merge through the interactive permission prompt, the TPM may verify readiness and run `gh pr merge <pr>`.
+1. Move the Project item to `In review` with `.opencode/scripts/agent-project-status <issue-url> in-review` and the issue planning status to `In review` when tooling permits. Do not mark `Done`.
+2. Add a final PR comment headed `## TPM acceptance evidence` by writing `tmp/tpm-acceptance.md` and running `.opencode/scripts/agent-pr-comment <pr> tmp/tpm-acceptance.md`; delete the scratch file afterward. Include the acceptance-criteria checklist, developer evidence, test evidence, QA findings, residual risks, and an explicit statement that Jeff's review is required and any merge remains HITL-gated.
+3. Return the PR URL, verification summary, remaining risks, and the default next step: Jeff reviews. If Jeff's current prompt explicitly instructs the agent to merge that specific PR, or Jeff approves that specific merge through the interactive permission prompt, the TPM may verify readiness and run `gh pr merge <pr>`.
 
 TPM acceptance is advisory and never authorizes a merge. Never use a saved/standing approval, an MCP merge tool, or an inferred instruction.
 
