@@ -1,0 +1,9 @@
+# Copy to backend.tf (ignored by Git) only AFTER the bucket exists, then run
+# `tofu init -migrate-state -backend-config=../backend.hcl`.
+terraform {
+  backend "s3" {
+    key          = "bootstrap/terraform.tfstate"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
