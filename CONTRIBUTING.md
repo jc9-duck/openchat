@@ -1,0 +1,51 @@
+# Contributing to OpenChat
+
+Thanks for your interest in OpenChat. This project is a proof of concept and educational artifact, and its scope is intentionally limited. Please read this guide before opening an issue or pull request.
+
+## Current stage
+
+OpenChat is being bootstrapped. The repository may not yet contain the application, infrastructure, test framework, or CI/CD workflows described in planned documentation. Do not assume a command or directory exists until it is present in the repository.
+
+## Start with an issue
+
+- Use [GitHub Issues](https://github.com/jc9-duck/openchat/issues) for features, bugs, chores, and ideas.
+- Check the [GitHub Project](https://github.com/users/jc9-duck/projects/1) and existing issues before starting work.
+- For a new idea, provide a short title and the idea or problem; motivation and links are optional. Ideas start in the Idea inbox and are triaged before becoming committed scope.
+- For implementation work, wait until the issue has clear acceptance criteria and is ready to be worked on. Comment on the issue to coordinate before investing significant effort.
+
+Security vulnerabilities should be reported privately as described in [SECURITY.md](SECURITY.md), not filed as public issues.
+
+## Branch and worktree workflow
+
+- Work from a scoped issue and create a dedicated branch. Use one branch or worktree per feature.
+- Suggested branch names include the planning reference when available: `feat/F-XX-short-description`, `fix/F-XX-short-description`, or `chore/F-XX-short-description`.
+- OpenCode sessions should follow the one-fresh-session-per-feature rule in [AGENTS.md](AGENTS.md).
+- Keep the change focused on the issue. Do not mix unrelated refactoring, dependency upgrades, or scaffolding into the same PR.
+
+## Pull requests
+
+- Open a PR against `main`; do not push directly to `main`.
+- Use a title that identifies the issue, such as `F-01: Initialize public repository baseline`.
+- In the PR body, include:
+  - A concise summary of the change.
+  - Verification performed, with exact commands only when they exist and were actually run.
+  - Test or QA evidence when available.
+  - `Closes #<issue-number>`.
+- Update documentation affected by the change in the same PR.
+- Do not claim tests, builds, or deployments that were not run. During bootstrap, careful file review may be the only available verification.
+- Only Jeff, the repository owner, merges PRs. Agents and contributors must not merge their own work or treat automated review as a substitute for owner review.
+
+## Quality and security expectations
+
+- Follow existing repository style and the stable guidance in [AGENTS.md](AGENTS.md).
+- Do not commit secrets, account-specific identifiers, generated credentials, local state, or build output.
+- Preserve tenant isolation, least-privilege access, and safe handling of user data in any future application or infrastructure work.
+- Be honest about limitations and trade-offs, especially for a proof of concept.
+
+## Code of conduct
+
+Participation in this project is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+By contributing, you agree that your contributions will be licensed under the repository's [MIT License](LICENSE).
