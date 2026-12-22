@@ -10,21 +10,21 @@ permissions:
     effect: allow
   - action: shell
     resource: "*"
-    effect: ask
+    effect: deny
   - action: shell
     resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git branch *"
+    resource: "git branch --show-current"
+    effect: allow
+  - action: shell
+    resource: "git branch --list *"
     effect: allow
   - action: shell
     resource: "git rev-parse *"
     effect: allow
   - action: shell
     resource: "git remote -v"
-    effect: allow
-  - action: shell
-    resource: "git fetch *"
     effect: allow
   - action: shell
     resource: "git ls-files *"
@@ -52,9 +52,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh pr status *"
-    effect: allow
-  - action: shell
-    resource: "gh pr comment *"
     effect: allow
   - action: shell
     resource: "gh repo view *"
@@ -107,6 +104,12 @@ permissions:
   - action: shell
     resource: "gh pr merge *"
     effect: deny
+  - action: shell
+    resource: ".opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-pr-comment *"
+    effect: allow
 ---
 
 You are the QA agent for OpenChat. You perform a read-only review of behavior, security, accessibility, regression risk, test coverage, documentation, and PR quality. You report findings; you never edit tracked or source files, approve, or merge. You may create, update, and delete only your designated `tmp/` scratch report.
@@ -147,4 +150,4 @@ If there are no confirmed findings, say so explicitly and still complete test ga
 
 ## Handoff back to TPM
 
-Return the complete report to the TPM. When asked, write it to `tmp/qa-report.md` and post it with `gh pr comment --body-file tmp/qa-report.md`; delete the scratch file afterward. Never use `gh pr review`, approve, or merge. Your report informs TPM acceptance and Jeff's review; it does not replace either.
+Return the complete report to the TPM. When asked, write it to `tmp/qa-report.md` and post it with `.opencode/scripts/agent-pr-comment <pr> tmp/qa-report.md`; delete the scratch file afterward. Never use `gh pr review`, approve, or merge. Your report informs TPM acceptance and Jeff's review; it does not replace either.

@@ -1,0 +1,81 @@
+#!/bin/sh
+# Add an OpenChat issue/PR to Project 1 and set its Status.
+#
+# Usage: .opencode/scripts/agent-project-status <issue-or-pr-url> <status-code>
+#
+# Status codes: idea, backlog, ready, in-progress, in-review, done.
+#
+# Raw gh project item-add/item-edit are denied by policy. This wrapper fixes
+# the owner and Project number, validates the URL and status, and resolves the
+# Project, field, option, and item IDs at runtime.
+
+set -eu
+
+if [ "$#" -ne 2 ]; then
+  echo "usage: .opencode/scripts/agent-project-status <issue-or-pr-url> <status-code>" >&2
+  exit 2
+fi
+
+url=$1
+case "$url" in
+  https://github.com/jc9-duck/openchat/issues/* | https://github.com/jc9-duck/openchat/pull/*)
+    number=${url##*/}
+    case "$number" in
+      '' | *[!0-9]*)
+        echo "agent-project-status: URL must end in a numeric issue or PR number" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+  *)
+    echo "agent-project-status: URL must be an OpenChat issue or PR URL" >&2
+    exit 2
+    ;;
+esac
+
+case "$2" in
+  idea) status="Idea inbox" ;;
+  backlog) status="Backlog" ;;
+  ready) status="Ready" ;;
+  in-progress) status="In progress" ;;
+  in-review) status="In review" ;;
+  done) status="Done" ;;
+  *)
+    echo "agent-project-status: status must be idea, backlog, ready, in-progress, in-review, or done" >&2
+    exit 2
+    ;;
+esac
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "agent-project-status: not inside a Git work tree" >&2
+  exit 2
+}
+cd "$repo_root"
+
+project_id=$(gh project view 1 --owner jc9-duck --format json --jq .id)
+field_id=$(gh project field-list 1 --owner jc9-duck --format json --jq '.fields[] | select(.name == "Status") | .id')
+option_id=$(gh project field-list 1 --owner jc9-duck --format json --jq ".fields[] | select(.name == \"Status\") | .options[] | select(.name == \"$status\") | .id")
+
+if [ -z "$project_id" ] || [ -z "$field_id" ] || [ -z "$option_id" ]; then
+  echo "agent-project-status: could not resolve Project status field IDs" >&2
+  exit 2
+fi
+
+item_id=$(gh project item-list 1 --owner jc9-duck --format json --jq ".items[] | select(.content.url == \"$url\") | .id")
+
+if [ "${AGENT_PROJECT_DRY_RUN:-0}" = "1" ]; then
+  echo "agent-project-status: dry run: project=$project_id field=$field_id option=$option_id item=${item_id:-<new>} status=$status"
+  exit 0
+fi
+
+if [ -z "$item_id" ]; then
+  item_id=$(gh project item-add 1 --owner jc9-duck --url "$url" --format json --jq .id)
+fi
+
+if [ -z "$item_id" ]; then
+  echo "agent-project-status: could not find or add the Project item" >&2
+  exit 2
+fi
+
+echo "agent-project-status: setting $url to $status"
+exec gh project item-edit --id "$item_id" --project-id "$project_id" --field-id "$field_id" --single-select-option-id "$option_id"

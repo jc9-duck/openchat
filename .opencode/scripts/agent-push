@@ -2,15 +2,20 @@
 # Push the current feature branch to origin without permitting direct-main,
 # wildcard-refspec, multi-refspec, or forced updates.
 #
-# Usage: .opencode/scripts/agent-push <branch>
+# Usage: .opencode/scripts/agent-push <branch> [--ssh-command-file <tmp/file>]
 #
 # This is a delivery guardrail, not a security sandbox. GitHub branch
 # protection and Jeff's review remain authoritative.
 
 set -eu
 
-if [ "$#" -ne 1 ]; then
-  echo "usage: .opencode/scripts/agent-push <branch>" >&2
+ssh_command_file=
+if [ "$#" -eq 1 ]; then
+  :
+elif [ "$#" -eq 3 ] && [ "$2" = "--ssh-command-file" ]; then
+  ssh_command_file=$3
+else
+  echo "usage: .opencode/scripts/agent-push <branch> [--ssh-command-file <tmp/file>]" >&2
   exit 2
 fi
 
@@ -69,5 +74,27 @@ git remote get-url origin >/dev/null 2>&1 || {
   exit 2
 }
 
-echo "agent-push: pushing $current to origin as refs/heads/$branch without force or hooks"
+if [ -n "$ssh_command_file" ]; then
+  case "$ssh_command_file" in
+    tmp/*) ;;
+    *)
+      echo "agent-push: ssh command file must be under tmp/" >&2
+      exit 2
+      ;;
+  esac
+  case "$ssh_command_file" in
+    *'..'* | *'//'* | *[[:space:]]*)
+      echo "agent-push: ssh command file path is not safe" >&2
+      exit 2
+      ;;
+  esac
+  if [ -L "$ssh_command_file" ] || [ ! -f "$ssh_command_file" ]; then
+    echo "agent-push: ssh command file must be a regular file under tmp/" >&2
+    exit 2
+  fi
+  GIT_SSH_COMMAND=$(cat "$ssh_command_file")
+  export GIT_SSH_COMMAND
+fi
+
+echo "agent-push: pushing $current to origin as refs/heads/$branch without force or pre-push hook"
 exec git push --no-verify -u origin "HEAD:refs/heads/$branch"

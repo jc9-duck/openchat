@@ -43,19 +43,13 @@ Create one issue with `gh issue create` using a short title, the `type:idea` lab
 Captured with `/idea`. This is an uncommitted idea in the Idea inbox, not approved scope. Triage is required before it can become a feature.
 ```
 
-Pass the title and search keywords as safely quoted arguments, and pass the body through `--body-file tmp/idea-body.md`. Do not use `eval` or interpolate untrusted text into shell code. Capture the returned issue URL. If creation fails, report the failure and stop; do not retry with a different issue.
+Pass the title and search keywords through the wrapper's tmp/ files; the wrapper handles quoting and argv construction. Do not use `eval` or interpolate untrusted text into shell code. Capture the returned issue URL. If creation fails, report the failure and stop; do not retry with a different issue.
 
 ## 3. Add it to the Project Idea inbox
 
-Use the repository's owner and Project `1` from `AGENTS.md`:
+Run `.opencode/scripts/agent-project-status <issue-url> idea`. The wrapper fixes the OpenChat owner and Project, validates the URL, resolves the Status field and `Idea inbox` option, adds the issue if it is not already in the Project, and sets the status. Verify with `gh project item-list 1 --owner jc9-duck --format json`.
 
-1. Add the issue with `gh project item-add 1 --owner <owner> --url <issue-url> --format json`.
-2. Resolve the Project ID with `gh project view 1 --owner <owner> --format json`, and the Status field and `Idea inbox` option IDs with `gh project field-list 1 --owner <owner> --format json`.
-3. Find the new item ID from the add output or `gh project item-list 1 --owner <owner> --format json`.
-4. Set Status to `Idea inbox` with `gh project item-edit --id <item-id> --project-id <project-id> --field-id <status-field-id> --single-select-option-id <idea-inbox-option-id>`. If it is already `Idea inbox`, leave it unchanged.
-5. Verify the item and status with `gh project item-list`.
-
-If Project tooling is unavailable or a Project step fails, keep the issue and report exactly what succeeded and what must be done manually. Do not create a second issue or claim the item was added.
+If Project tooling is unavailable or the wrapper fails, keep the issue and report exactly what succeeded and what must be done manually. Do not create a second issue or claim the item was added.
 
 ## 4. Return
 

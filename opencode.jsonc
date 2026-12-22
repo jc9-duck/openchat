@@ -7,14 +7,70 @@
   // suitability review described in the approved plan.
   "model": "amazon-bedrock/us.amazon.ergo-1.0",
 
-  // PR merges are never pre-allowed. The policy below lifts the default
-  // GitHub CLI deny only so this interactive `ask` rule can run. `Allow once`
-  // is the only valid HITL response. `experimental.permission.save` is denied
-  // below, so `Allow always` is unavailable and saved approvals are ignored.
-  // MCP merge tools remain hard-denied.
+  // Baseline shell posture for built-in agents: safe inspection commands are
+  // allowed, and anything else asks. Write/delivery commands are scoped to the
+  // build agent below; custom agents append their own scoped rules.
   "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch --show-current", "effect": "allow" },
+    { "action": "shell", "resource": "git branch --list *", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+    { "action": "shell", "resource": "git remote -v", "effect": "allow" },
+    { "action": "shell", "resource": "git remote get-url *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git config --get *", "effect": "allow" },
+    { "action": "shell", "resource": "git config --list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh auth status", "effect": "allow" },
+    { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue status *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr checks *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr status *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project field-list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project item-list *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "pwd", "effect": "allow" },
+    { "action": "shell", "resource": "which *", "effect": "allow" },
+    { "action": "shell", "resource": "sh -n *", "effect": "allow" },
+    { "action": "shell", "resource": "bash -n *", "effect": "allow" },
+    { "action": "shell", "resource": "dash -n *", "effect": "allow" },
+    { "action": "shell", "resource": "opencode debug *", "effect": "allow" },
+    { "action": "shell", "resource": "opencode models *", "effect": "allow" },
+    { "action": "shell", "resource": "opencode run *", "effect": "allow" },
+    { "action": "shell", "resource": "opencode api get *", "effect": "allow" },
+    { "action": "shell", "resource": "opencode --version", "effect": "allow" },
     { "action": "shell", "resource": "gh pr merge *", "effect": "ask" }
   ],
+
+  // The general build agent may perform delivery writes through the fixed
+  // wrappers and local branch/worktree operations. It still cannot run raw
+  // commit/push/merge-write commands, and obfuscated commands fall back to ask.
+  "agents": {
+    "build": {
+      "permissions": [
+        { "action": "shell", "resource": "git switch *", "effect": "allow" },
+        { "action": "shell", "resource": "git worktree *", "effect": "allow" },
+        { "action": "shell", "resource": "git add *", "effect": "allow" },
+        { "action": "shell", "resource": "echo *", "effect": "allow" },
+        { "action": "shell", "resource": "printf *", "effect": "allow" },
+        { "action": "shell", "resource": "mkdir *", "effect": "allow" },
+        { "action": "shell", "resource": "chmod *", "effect": "allow" },
+        { "action": "shell", "resource": "rm *", "effect": "allow" },
+        { "action": "shell", "resource": ".opencode/scripts/agent-* *", "effect": "allow" },
+        { "action": "shell", "resource": "./.opencode/scripts/agent-* *", "effect": "allow" }
+      ]
+    }
+  },
 
   // Hard delivery guardrails. Policies are evaluated after agent permissions
   // and saved approvals, so an "allow always" choice cannot re-enable a denied
@@ -33,36 +89,24 @@
     { "action": "tool.use", "resource": "shell:*git *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*gh *", "effect": "deny" },
 
-    // Read-only Git inspection and feature-branch work.
+    // Read-only Git inspection and feature-branch work. Fetch, commit, merge,
+    // rebase, pull, tag, and other write-capable Git operations are not
+    // allowed here; the validated agent-* wrappers provide those paths.
     { "action": "tool.use", "resource": "shell:git status *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git branch *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git --no-optional-locks status *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git branch --show-current", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git branch --list *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git rev-parse *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git remote -v", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git remote get-url *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git fetch *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git ls-files *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git ls-remote *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git switch *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git worktree *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git add *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git merge *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git revert *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git diff *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git log *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git show *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git diff-tree *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git diff-index *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git diff-files *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git merge-base *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git name-rev *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git describe *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git shortlog *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git tag *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git blame *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git grep *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git reflog *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git check-ref-format *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git check-ignore *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git config --local user.*", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git config --local --get *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git config --local --list *", "effect": "allow" },
@@ -94,26 +138,26 @@
     { "action": "tool.use", "resource": "shell:gh issue view *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh issue list *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh issue status *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh issue create *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh issue comment *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh issue edit *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh issue close *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh issue reopen *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh pr view *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh pr list *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh pr diff *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh pr checks *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh pr status *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh pr create *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh pr edit *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh pr comment *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh pr ready *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh project view *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh project list *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh project field-list *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh project item-list *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh project item-add *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:gh project item-edit *", "effect": "allow" },
+
+    // Writes must stay in this repository and go through the fixed wrappers.
+    // Cross-repository selectors are rejected for every shell command.
+    { "action": "tool.use", "resource": "shell:*--repo*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*-R*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*--hostname*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*://*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*--owner*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*--owner jc9-duck*", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:*--owner=jc9-duck*", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:gh pr merge */*", "effect": "deny" },
 
     // Redirection, pipelines, command substitution, and tee can bypass the
     // edit/read-only boundaries even when the underlying command is allowed.

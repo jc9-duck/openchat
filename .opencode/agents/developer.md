@@ -14,6 +14,18 @@ permissions:
   - action: edit
     resource: "opencode.jsonc"
     effect: deny
+  - action: edit
+    resource: ".git"
+    effect: deny
+  - action: edit
+    resource: ".git/*"
+    effect: deny
+  - action: edit
+    resource: "**/.git/*"
+    effect: deny
+  - action: edit
+    resource: "*/.git/*"
+    effect: deny
   - action: shell
     resource: "*"
     effect: ask
@@ -21,16 +33,16 @@ permissions:
     resource: "git status *"
     effect: allow
   - action: shell
-    resource: "git branch *"
+    resource: "git branch --show-current"
+    effect: allow
+  - action: shell
+    resource: "git branch --list *"
     effect: allow
   - action: shell
     resource: "git rev-parse *"
     effect: allow
   - action: shell
     resource: "git remote -v"
-    effect: allow
-  - action: shell
-    resource: "git fetch *"
     effect: allow
   - action: shell
     resource: "git ls-files *"
@@ -43,9 +55,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "git add *"
-    effect: allow
-  - action: shell
-    resource: "git merge *"
     effect: allow
   - action: shell
     resource: ".opencode/scripts/agent-push *"
@@ -72,6 +81,24 @@ permissions:
     resource: "./.opencode/scripts/agent-pr-edit *"
     effect: allow
   - action: shell
+    resource: ".opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-pr-comment *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-issue-comment *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-issue-comment *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-fetch *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-fetch *"
+    effect: allow
+  - action: shell
     resource: "gh issue view *"
     effect: allow
   - action: shell
@@ -79,9 +106,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh issue status *"
-    effect: allow
-  - action: shell
-    resource: "gh issue comment *"
     effect: allow
   - action: shell
     resource: "gh pr view *"
@@ -97,18 +121,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh pr status *"
-    effect: allow
-  - action: shell
-    resource: "gh pr create *"
-    effect: allow
-  - action: shell
-    resource: "gh pr edit *"
-    effect: allow
-  - action: shell
-    resource: "gh pr comment *"
-    effect: allow
-  - action: shell
-    resource: "gh pr ready *"
     effect: allow
   - action: shell
     resource: "gh repo view *"
