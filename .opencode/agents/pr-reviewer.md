@@ -19,6 +19,18 @@ permissions:
   - action: read
     resource: "*.env.example"
     effect: allow
+  - action: read
+    resource: "*.envrc"
+    effect: deny
+  - action: read
+    resource: "*.pem"
+    effect: deny
+  - action: read
+    resource: "*.key"
+    effect: deny
+  - action: read
+    resource: "*credentials*"
+    effect: deny
   - action: glob
     resource: "*"
     effect: allow
