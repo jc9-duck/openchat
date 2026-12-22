@@ -31,6 +31,36 @@ permissions:
   - action: read
     resource: "*credentials*"
     effect: deny
+  - action: read
+    resource: ".git/*"
+    effect: deny
+  - action: read
+    resource: "*/.git/*"
+    effect: deny
+  - action: read
+    resource: "*id_rsa*"
+    effect: deny
+  - action: read
+    resource: "*id_ed25519*"
+    effect: deny
+  - action: read
+    resource: "*.npmrc"
+    effect: deny
+  - action: read
+    resource: "*.netrc"
+    effect: deny
+  - action: read
+    resource: "*.p12"
+    effect: deny
+  - action: read
+    resource: "*.pfx"
+    effect: deny
+  - action: read
+    resource: "*.tfstate*"
+    effect: deny
+  - action: read
+    resource: "*.tfvars*"
+    effect: deny
   - action: glob
     resource: "*"
     effect: allow
