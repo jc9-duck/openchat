@@ -100,20 +100,17 @@ Before the first apply, check that the zone has no existing `openchat` record, a
 
 ### Deploy or update
 
-Run these yourself, from the repository root of an up-to-date `main`:
+Run this yourself from a checkout of `main`. Coding agents do not run it.
 
 ```bash
 export AWS_PROFILE=your-sso-profile
 aws sso login
-(cd src/web && npm ci && npm run build)
-tofu -chdir=infra/dev init -backend-config=../backend.hcl
-tofu -chdir=infra/dev plan -out=frontend.tfplan
-tofu -chdir=infra/dev apply frontend.tfplan
-rm infra/dev/frontend.tfplan
+bash infra/deploy.sh
 ```
 
-- **Always build first.** OpenTofu publishes whatever is in `dist`, including a stale or locally modified build. A missing `dist` stops the plan.
-- Do not rebuild between `plan` and `apply`.
+[`deploy.sh`](deploy.sh) stops unless `main` is clean and matches `origin/main` and the AWS session works. It then builds the site, runs `init` and `plan`, and applies only after you type `yes`. It deletes the saved plan and checks that the site returns 200.
+
+- OpenTofu publishes whatever is in `dist`. If you run `tofu` directly instead of the script, build first and do not rebuild between `plan` and `apply`.
 - The first apply waits for certificate validation and for the distribution to deploy, which takes several minutes.
 - HTML is served with `no-cache`, so updates need no invalidation. Files under `assets/` are cached for a year under content-hashed names.
 - An update removes the previous hashed files. A tab left open keeps working from what it already loaded; if the app later splits code into lazy chunks, revisit this.

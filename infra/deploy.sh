@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Build the web app and apply infra/dev. Run by the repository owner, not by
+# coding agents (see AGENTS.md). Needs an AWS session, for example:
+#
+#   AWS_PROFILE=your-sso-profile bash infra/deploy.sh
+#
+# Nothing is changed in AWS until you type "yes" after reading the plan.
+set -euo pipefail
+
+die() {
+  echo "deploy: $*" >&2
+  exit 1
+}
+
+step() {
+  printf '\n== %s\n' "$*"
+}
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+step "Checking the checkout and AWS session"
+
+for tool in git npm tofu aws curl; do
+  command -v "$tool" >/dev/null || die "$tool is not installed"
+done
+
+[ "$(git branch --show-current)" = "main" ] || die "switch to the main branch first"
+[ -z "$(git status --porcelain --untracked-files=no)" ] || die "there are uncommitted changes"
+# An untracked file here would be built or applied without having been reviewed.
+[ -z "$(git status --porcelain -- src infra)" ] || die "there are untracked files in src/ or infra/"
+
+git fetch --quiet origin main
+[ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || die "main does not match origin/main; run: git pull"
+
+[ -f infra/backend.hcl ] || die "infra/backend.hcl is missing (see infra/README.md)"
+[ -f infra/dev/terraform.tfvars ] || [ -n "${TF_VAR_hosted_zone_id:-}" ] ||
+  die "supply hosted_zone_id (see infra/README.md)"
+
+aws sts get-caller-identity >/dev/null ||
+  die "no working AWS session; set AWS_PROFILE and run: aws sso login"
+
+step "Building the web app"
+(cd src/web && npm ci && npm run build)
+
+step "Planning"
+tofu -chdir=infra/dev init -input=false -backend-config=../backend.hcl
+
+plan=deploy.tfplan
+# A saved plan can contain account details, so never leave it behind.
+trap 'rm -f "infra/dev/$plan"' EXIT
+
+# Exit code 0 means no changes, 2 means changes, anything else is an error.
+code=0
+tofu -chdir=infra/dev plan -input=false -detailed-exitcode -out="$plan" || code=$?
+
+case "$code" in
+  0)
+    step "Nothing to change"
+    ;;
+  2)
+    printf '\nRead the plan above, especially anything to be changed or destroyed.\n'
+    printf 'Type "yes" to apply it: '
+    answer=""
+    read -r answer || true
+    [ "$answer" = "yes" ] || die "not applied"
+
+    step "Applying"
+    tofu -chdir=infra/dev apply -input=false "$plan"
+    ;;
+  *)
+    die "plan failed"
+    ;;
+esac
+
+step "Checking the live site"
+url="$(tofu -chdir=infra/dev output -raw site_url)"
+status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 5 --retry-delay 10 --retry-all-errors "$url/")" ||
+  die "could not reach $url"
+[ "$status" = "200" ] || die "$url returned $status"
+echo "$url returned 200"
