@@ -55,23 +55,16 @@ permissions:
   - action: shell
     resource: "git rev-parse *"
     effect: allow
-  # Deny shell composition, redirection, quote/backslash splitting, and
-  # cross-repository targeting. These are defense-in-depth; the allowlist
-  # above is the primary boundary.
+  # Deny redirection, shell substitution, quote/backslash splitting, and
+  # cross-repository targeting. OpenCode evaluates each simple command in a
+  # compound separately; keep the allowlist limited to commands with no
+  # write-capable options so an allowed simple command cannot be turned into
+  # a write. Redirection and shell substitution remain denied.
   - action: shell
     resource: "*>*"
     effect: deny
   - action: shell
     resource: "*<*"
-    effect: deny
-  - action: shell
-    resource: "*|*"
-    effect: deny
-  - action: shell
-    resource: "*&*"
-    effect: deny
-  - action: shell
-    resource: "*;*"
     effect: deny
   - action: shell
     resource: "*`*"
@@ -93,6 +86,15 @@ permissions:
     effect: deny
   - action: shell
     resource: "*-R*"
+    effect: deny
+  - action: shell
+    resource: "*--hostname*"
+    effect: deny
+  - action: shell
+    resource: "*://*"
+    effect: deny
+  - action: shell
+    resource: "gh repo view */*"
     effect: deny
 ---
 
