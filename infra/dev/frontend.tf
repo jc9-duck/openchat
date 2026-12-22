@@ -1,6 +1,6 @@
-# F-12: static frontend. Private S3 origin, CloudFront (pay-as-you-go, no WAF),
-# ACM certificate, and Route 53 alias records. Cost and pricing decisions are in
-# docs/cost.md.
+# F-12: static frontend. Private S3 origin, CloudFront on the Free flat-rate
+# plan with AWS WAF, ACM certificate, and Route 53 alias records. Cost and pricing
+# decisions are in docs/cost.md.
 
 locals {
   web_dist = "${path.module}/../../src/web/dist"
@@ -206,7 +206,7 @@ resource "aws_acm_certificate_validation" "site" {
 }
 
 # ---------------------------------------------------------------------------
-# CloudFront
+# Cache, origin access, and edge functions
 # ---------------------------------------------------------------------------
 
 data "aws_cloudfront_cache_policy" "caching_optimized" {
@@ -229,49 +229,81 @@ resource "aws_cloudfront_function" "spa_rewrite" {
   code    = file("${path.module}/functions/spa-rewrite.js")
 }
 
-resource "aws_cloudfront_response_headers_policy" "site" {
+# The Free plan does not allow custom response headers policies. The managed
+# policy gives a baseline, including on error responses, and a viewer-response
+# function sets this project's stricter values.
+data "aws_cloudfront_response_headers_policy" "security_headers" {
+  name = "Managed-SecurityHeadersPolicy"
+}
+
+resource "aws_cloudfront_function" "security_headers" {
   name    = "openchat-dev-security-headers"
   comment = "Security headers for the OpenChat dev site"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = file("${path.module}/functions/security-headers.js")
+}
 
-  security_headers_config {
-    strict_transport_security {
-      access_control_max_age_sec = 31536000
-      include_subdomains         = false
-      preload                    = false
-      override                   = true
+# ---------------------------------------------------------------------------
+# WAF, covered by the CloudFront Free plan
+# ---------------------------------------------------------------------------
+
+# Outside the plan this web ACL is billed separately, so it must never outlive
+# the subscription below. See docs/cost.md before changing either.
+resource "aws_wafv2_web_acl" "site" {
+  provider = aws.us_east_1
+
+  name        = "openchat-dev-site"
+  description = "Rate limit for the OpenChat dev site"
+  scope       = "CLOUDFRONT"
+
+  default_action {
+    allow {}
+  }
+
+  rule {
+    name     = "rate-limit-per-ip"
+    priority = 1
+
+    action {
+      block {}
     }
 
-    content_type_options {
-      override = true
+    statement {
+      rate_based_statement {
+        aggregate_key_type    = "IP"
+        evaluation_window_sec = 300
+        limit                 = 500
+      }
     }
 
-    frame_options {
-      frame_option = "DENY"
-      override     = true
-    }
-
-    referrer_policy {
-      referrer_policy = "strict-origin-when-cross-origin"
-      override        = true
-    }
-
-    # Deliberately narrow: no script, style, or connect restrictions until a
-    # full CSP has been tested against the running app.
-    content_security_policy {
-      content_security_policy = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
-      override                = true
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "openchat-dev-rate-limit"
+      sampled_requests_enabled   = true
     }
   }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name                = "openchat-dev-site"
+    sampled_requests_enabled   = true
+  }
 }
+
+# ---------------------------------------------------------------------------
+# CloudFront
+# ---------------------------------------------------------------------------
 
 resource "aws_cloudfront_distribution" "site" {
   comment             = "OpenChat dev static site"
   enabled             = true
   is_ipv6_enabled     = true
   http_version        = "http2and3"
-  price_class         = "PriceClass_100"
+  price_class         = "PriceClass_All"
   default_root_object = "index.html"
   aliases             = [var.site_domain_name]
+  web_acl_id          = aws_wafv2_web_acl.site.arn
 
   origin {
     origin_id                = "site-bucket"
@@ -286,11 +318,16 @@ resource "aws_cloudfront_distribution" "site" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
 
     function_association {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.spa_rewrite.arn
+    }
+
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = aws_cloudfront_function.security_headers.arn
     }
   }
 
@@ -312,6 +349,23 @@ resource "aws_cloudfront_distribution" "site" {
       error_message = "src/web/dist is missing. Run `npm ci && npm run build` in src/web before planning."
     }
   }
+}
+
+# ---------------------------------------------------------------------------
+# Pricing plan
+# ---------------------------------------------------------------------------
+
+# Exactly one distribution and one web ACL. The hosted zone is not attached.
+# The provider leaves approval_mode unset, and AWS activates FREE immediately.
+resource "aws_pricingplanmanager_subscription" "site" {
+  provider = aws.us_east_1
+
+  plan_family = "CloudFront"
+  plan_tier   = "FREE"
+  resource_arns = [
+    aws_cloudfront_distribution.site.arn,
+    aws_wafv2_web_acl.site.arn,
+  ]
 }
 
 # ---------------------------------------------------------------------------
