@@ -70,26 +70,24 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 - After the PR is merged to `main`, remove the feature worktree and delete the local feature branch, for example with `git worktree remove <path>` followed by `git branch -d <branch>` from the primary checkout. Confirm there is no uncommitted or unmerged work before removal; never force-remove a worktree to discard work. Keep the worktree until the PR is merged and follow-up work is complete.
 - GitHub `main` protection should require a pull request and block direct pushes, force pushes, and branch deletion. Protection enforces this workflow; it does not replace the requirement to follow it.
 - PR titles should identify the planning reference, for example `F-01: Initialize public repository baseline`. PR bodies should include a summary, verification performed, and `Closes #<issue>`.
-- Attach test evidence and QA findings to the PR.
-- Agents may create branches, commits, pushes, and PRs; comment on issues and PRs; update Project status where permitted; and merge only under the human-in-the-loop rule below. QA, tester, and `pr-reviewer` roles remain strictly no-merge.
-- **Human-in-the-loop (HITL) merges only.** Agents must never merge autonomously, push directly to `main`, or approve production deployments. An agent may merge a specific PR only when one of these conditions is met:
-  - Jeff approves that specific merge through an interactive HITL permission prompt; or
-  - Jeff's current prompt explicitly instructs the agent to merge that specific PR.
-  Authorization is per-PR and per-action, never standing or inferred from a previous instruction. A general statement, passing checks, or TPM/QA acceptance is not merge authorization. Verify the PR is ready before merging. Without one of these explicit signals, leave the merge to Jeff.
-  `gh pr merge` is an interactive `ask` permission, not an allow. `Allow once` is the only valid HITL response. The project denies `experimental.permission.save`, so `Allow always` is unavailable and saved approvals are ignored. MCP merge tools remain hard-denied, so the only merge path is `gh pr merge <pr>`. HITL approval never authorizes `--admin`, `--auto`, branch-protection bypasses, or direct-main pushes.
+- Put the verification actually performed in the PR description. Independent tester or QA output is optional and, when used, is attached to the PR.
+- Agents may create branches, commits, pushes, and PRs, and comment on issues and PRs. **Agents never merge.** For the Solo MVP, Jeff merges each PR in the GitHub UI. There is no agent merge path: `gh pr merge`, `gh api` writes and GraphQL, and GitHub MCP merge tools are denied, and no approval prompt exists for them. Passing checks or an agent's recommendation is not merge authorization. Agents also do not push directly to `main` or approve production deployments.
 - Agents must not bypass branch protection. An agent may configure or strengthen protection only when Jeff explicitly directs that repository-administration work; ordinary feature work must not weaken or remove it.
 
-## Delivery agents and OpenCode workflow
+## OpenCode workflow and permissions
 
-- `.opencode/agents/` defines the TPM, developer, tester, and QA roles. `.opencode/commands/feature.md` and `.opencode/commands/idea.md` provide `/feature <issue>` and `/idea <idea>`.
-- Start a feature with `/feature <issue>` in one fresh OpenCode session from its dedicated feature worktree root. Resume the same session for follow-up work; the issue, branch, worktree, and PR remain the durable record.
-- `/feature` coordinates implementation, independent test evidence, QA findings, and TPM acceptance evidence. It normally stops at `In review`; the only exception is an explicitly authorized HITL merge of that same PR.
-- `/idea` creates a lightweight `type:idea` issue and places it in the Project `Idea inbox`. It does not add acceptance criteria, priority, a branch, or committed scope.
-- `opencode.jsonc` configures the development-session model and hard delivery guardrails. Amazon Ergo-1.0 is used through OpenCode where that Bedrock model is configured. This is a development-tool choice only and does not admit Ergo to OpenChat's runtime model catalog; catalog admission requires the separate license and suitability review.
-- Feature pushes go through `.opencode/scripts/agent-push`, which validates the current branch and constructs one explicit non-`main` destination without force or wildcards. The wrapper uses `--no-verify` so the pre-push hook cannot augment that push; server-side checks remain authoritative. Agent permissions and policies must deny raw pushes, autonomous PR merges, PR reviews/self-approval, and common repository-administration bypasses. A PR merge requires one of the HITL signals above; saved or standing approval is not a substitute. These are guardrails, not a complete shell sandbox; arbitrary scripts and interpreters can bypass text matching, so GitHub branch protection and Jeff's review remain authoritative.
-- Delivery writes use fixed wrappers under `.opencode/scripts/`: `agent-commit` (skips pre-commit and commit-msg hooks), `agent-fetch`, `agent-pr-create`, `agent-pr-edit`, `agent-pr-comment`, `agent-issue-create`, `agent-issue-edit`, `agent-issue-comment`, `agent-issue-search`, and `agent-project-status`. Raw commit, issue/PR write, Project-write, and cross-repository command forms are denied; the wrappers validate branch names, numeric IDs, labels, and tmp/ file paths before running the corresponding Git or GitHub operation.
-- Agents must not edit `.opencode/**` or `opencode.json*` during ordinary feature work. Agent-configuration changes require an explicitly scoped, Jeff-directed administration change.
-- QA reuses a repository PR-review skill and read-only reviewer agent when they exist rather than maintaining a duplicate review procedure.
+Permissions live in `opencode.jsonc` as one small shared policy (issue #88). They are a **guardrail, not a complete shell sandbox**: matching is text-based, so an arbitrary interpreter, script, or obfuscated command can evade it. GitHub branch protection and Jeff's review remain authoritative.
+
+- **Agents.** The Build agent does the work: read, edit, search, local Git, commits, feature-branch push, and issue/PR/Project updates. Plan stays read-only (edits denied, writes not allowlisted). `.opencode/agents/` also defines optional `tester` and `qa` reviewers (review-oriented, no GitHub or Git writes) and the standalone `pr-reviewer`. There is no required multi-agent handoff.
+- **Commands.** `/feature <issue>` delivers one scoped issue from a dedicated worktree through a PR and stops at `In review`. `/idea <idea>` files a lightweight `type:idea` issue in the Project `Idea inbox`.
+- **Boundary.** Routine reads, edits, searches, and local Git inside the active worktree run without prompts. Access outside the worktree and the approved scratch directory (`/tmp/openchat/`) is interactive, and edits outside are denied. Unlisted shell commands ask.
+- **Always denied.** Anything under `~/.ssh` or `~/.aws`, GitHub CLI credentials, keychains, `.env` files (not `.env.example`), private keys, and OpenTofu state or `*.tfvars`; `sudo`, global package installs, shell-profile changes, and OS configuration commands; and compound shell composition (`;`, `&`, `|`, redirection, command substitution). Put long text in files under `tmp/` and use `git commit -F` and `gh ... --body-file`.
+- **Push.** Raw `git push` is denied. Push a feature branch with `.opencode/scripts/agent-push <branch>`, which refuses `main`, force, wildcards, and multiple refspecs. A direct push command is not offered because wildcard rules cannot count arguments, so they cannot reliably tell one refspec from two. The wrapper uses `--no-verify`; server-side checks remain authoritative.
+- **AWS.** Ordinary Build sessions must not receive AWS credentials and must not run AWS, deployment, or `tofu plan/apply/destroy` commands; those are denied. Jeff runs AWS SSO and `tofu plan`/`tofu apply` manually. Only credential-free `tofu fmt`, `tofu validate`, and `tofu init -backend=false` are allowed, and only once an `infra/` toolchain exists. Permissions cannot remove credentials already in the environment of the process that launched OpenCode.
+- **Merges.** Agents never merge (see above). Jeff merges in the GitHub UI.
+- **Wrappers.** The other `.opencode/scripts/agent-*` wrappers from the earlier workflow are no longer required or allowlisted and may be removed later. Use plain `git commit` and `gh` commands. `agent-push` is the only wrapper in the routine path.
+- **Configuration changes.** Edits to `.opencode/**` and `opencode.json*` prompt, and agents must not make them during ordinary feature work. Changing permissions requires an explicitly scoped, Jeff-directed administration change.
+- `opencode.jsonc` also sets the development-session model (Amazon Ergo-1.0 through Bedrock where configured). This is a development-tool choice only and does not admit Ergo to OpenChat's runtime model catalog; catalog admission requires the separate license and suitability review.
 
 ## Verification expectations
 
@@ -97,7 +95,7 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 - Inspect the complete diff and repository status for accidental files, generated state, secrets, or account-specific identifiers.
 - Run only commands that actually exist in the repository, and record exactly what was run. Never claim tests, builds, or deployments that did not happen.
 - Once a test framework exists, derive tests from acceptance criteria, keep tenant-isolation and security cases explicit, and report failures with evidence rather than hiding them.
-- QA review should cover behavior, security, accessibility, regression risk, and PR quality without silently expanding scope.
+- Optional QA review should cover behavior, security, accessibility, regression risk, and PR quality without silently expanding scope.
 
 ## Documentation expectations
 
