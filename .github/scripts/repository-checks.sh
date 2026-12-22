@@ -65,7 +65,7 @@ if [ "$#" -eq 2 ]; then
 
     if [ -n "$filtered" ]; then
       printf '%s' "$filtered" >&2
-      echo "repository-checks: FAIL: git diff --check reported whitespace errors in the PR diff." >&2
+      echo "repository-checks: FAIL: git diff --check reported errors in the PR diff." >&2
       status=1
     fi
   elif [ "$diff_status" -ne 0 ]; then
