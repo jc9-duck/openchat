@@ -50,7 +50,7 @@ The diagram is a left-to-right and top-to-bottom description of the planned MVP.
 ## Editing and exporting
 
 1. Open the `.drawio` source in the draw.io desktop application and edit it there. Keep status labels and legends as text; do not rely on color alone.
-2. Keep the AWS icons embedded in the `.drawio` source. Do not replace them with AWS/CDN URLs, and do not commit the downloaded AWS icon package or a standalone icon collection.
+2. Keep the AWS icons embedded in the `.drawio` source. Do not replace them with AWS/CDN URLs, and do not commit the downloaded AWS icon package or a standalone icon collection. Store embedded SVGs as `data:image/svg+xml,<percent-encoded SVG>` data URIs. A form such as `data:image/svg+xml%3Bbase64%2C...` is not a valid data URL (the metadata/payload separator comma must be literal), so it renders broken icons in draw.io and browsers; see issue #85.
 3. Export the edited source over the matching SVG. On the macOS environment used for F-60, the installed CLI is `/Applications/draw.io.app/Contents/MacOS/draw.io`:
 
    ```bash
@@ -60,8 +60,8 @@ The diagram is a left-to-right and top-to-bottom description of the planned MVP.
      --output docs/architecture/implemented.svg docs/architecture/implemented.drawio
    ```
 
-4. Review the exported SVG and a temporary PNG or other rendered preview for clipped text, overlapping nodes, missing icons, and misleading arrows. Keep temporary exports out of the repository.
-5. Re-export from the committed source and confirm there is no unexpected diff. Source and SVG must change together; do not hand-edit the SVG.
+4. Review the exported SVG and a temporary PNG or other rendered preview for clipped text, overlapping nodes, missing icons, and misleading arrows. Keep temporary exports out of the repository. Confirm every AWS icon renders; an icon that appears only as a placeholder in draw.io or a browser preview is a broken embed, not a valid diagram.
+5. Re-export from the committed source and confirm there is no unexpected diff. Source and SVG must change together; do not hand-edit the SVG. Confirm no `%3Bbase64` icon URI remains in either file.
 
 When the implemented architecture changes, update `implemented.drawio` and `implemented.svg` in the same PR as the infrastructure change. Record the date and the `main` commit that was actually inspected. A PR cannot embed its own final commit hash, so use the verified base commit and identify the PR/branch that adds or updates the diagram.
 
