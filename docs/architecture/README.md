@@ -5,7 +5,7 @@ This directory contains the two architecture views required by F-60:
 | View | Source | Rendered output | Meaning |
 | --- | --- | --- | --- |
 | Target | [`target.drawio`](target.drawio) | [`target.svg`](target.svg) | Reviewed MVP design — **planned, not deployed** |
-| As implemented | [`implemented.drawio`](implemented.drawio) | [`implemented.svg`](implemented.svg) | Repository, planning, and delivery state verified on the recorded date; AWS runtime not deployed |
+| As implemented | [`implemented.drawio`](implemented.drawio) | [`implemented.svg`](implemented.svg) | Repository, planning, and delivery state verified on the recorded date; State bucket bootstrapped; application runtime not deployed |
 
 The editable `.drawio` files and the rendered `.svg` files are committed together. The SVGs are self-contained: AWS icons are embedded in the files, with no AWS/CDN hotlinks and no dependency on the downloadable AWS icon package at render time.
 
@@ -30,22 +30,23 @@ The diagram is a left-to-right and top-to-bottom description of the planned MVP.
    - Lambda reads and writes message body objects in a private S3 bucket. S3 uses SSE-KMS with the caller's assigned user CMK. Two separate KMS customer-managed keys represent demo user 1 and demo user 2, with rotation and audit intent. The mapping is resolved server-side; a KMS key supplied by the browser is never trusted.
    - Lambda invokes Amazon Bedrock through Converse/ConverseStream for a reviewed open-weight model only.
 4. **Data trust boundary (private data plane).** DynamoDB, message S3, and the two KMS CMKs are inside this boundary. The browser has no direct network or credential path to it.
-5. **CI/CD trust boundary (crosses the account boundary by design).** GitHub Actions is the external OIDC issuer. It assumes a repository/branch/environment-scoped AWS IAM deployment role with short-lived credentials; no long-lived AWS keys are stored in the repository. OpenTofu state is planned as a private, versioned, encrypted S3 backend with state locking. No deployment has occurred.
-6. **Legend and attribution.** Solid arrows are runtime request/data flows; dashed arrows are authentication, encryption, or deployment relationships. Every AWS component is planned. The footer credits AWS Architecture Icons and links to this page.
+5. **CI/CD trust boundary (crosses the account boundary by design).** GitHub Actions is the external OIDC issuer. It assumes a repository/branch/environment-scoped AWS IAM deployment role with short-lived credentials; no long-lived AWS keys are stored in the repository. OpenTofu state uses a private, versioned, encrypted S3 backend with state locking; that bucket is bootstrapped. The deployment role and application resources are not deployed.
+6. **Legend and attribution.** Solid arrows are runtime request/data flows; dashed arrows are authentication, encryption, or deployment relationships. Apart from the OpenTofu state bucket, every AWS component is planned. The footer credits AWS Architecture Icons and links to this page.
 
 ## As implemented / verified current state
 
-![As-implemented diagram showing documentation and community files in the repository, F-60 diagram sources and SVGs, GitHub issue and branch-and-PR delivery state, local draw.io export verification, and a large dashed AWS runtime boundary marked not deployed and not verified.](implemented.svg)
+![As-implemented diagram showing repository contents, GitHub delivery state, a deployed OpenTofu state bucket, and an application runtime marked not deployed.](implemented.svg)
 
-**Caption: As implemented / current verified state.** Last verified **2026-12-22** against repository baseline `main` at commit **`16b92b2`**. F-03 adds OpenTofu configuration and F-05 Phase 3 adds OpenTofu CI checks, each on a feature branch. No AWS account inventory was performed, and no AWS application runtime resource is asserted.
+**Caption: As implemented / current verified state.** Last verified **2026-12-22** against repository baseline `main` at commit **`ef4a39b`**. The OpenTofu state bucket is recorded from the owner's `tofu apply` and no-change `tofu plan` output; no independent AWS account inventory was performed.
 
 ### Text alternative for the implemented diagram
 
-- **Verified repository state.** At the recorded baseline, the repository contains documentation and community files, `.github/CODEOWNERS`, the repository-checks workflow, `.opencode/` delivery configuration, and these diagrams. F-03 adds OpenTofu configuration only: `infra/bootstrap/` (remote-state bucket definition), `infra/dev/` (single development root with no resources), and `infra/README.md` (manual runbook). There is no `src/` or `tests/`, and there are no application build, test, or deployment commands. F-05 Phase 3 adds the `opentofu-checks` workflow, which runs OpenTofu `fmt` and `validate` on pull requests without AWS credentials. After that baseline, F-11 added a local-only web shell in `src/web/` with its own build and test commands; it deploys nothing, so the diagram (infrastructure as implemented) has not been redrawn and still shows the baseline.
-- **Verified GitHub/local delivery state.** The public repository is `jc9-duck/openchat`. Issue #3 (F-03) and issue #103 (F-05 Phase 3) scope this work, and GitHub Issues/Project #1 are the documented scope/status source of truth. Work occurs on `chore/F-03-opentofu-state` and `chore/F-05-opentofu-ci` (stacked on it) and follows branch → commit → push → pull request. Only Jeff decides when they merge.
-- **AWS runtime: not deployed / not verified.** The diagram explicitly lists CloudFront, Cognito, API Gateway, Lambda, DynamoDB, message S3, KMS CMKs, Bedrock, the GitHub OIDC deployment role, and OpenTofu state as unverified. The target diagram is not evidence of deployment. No `tofu plan` or `tofu apply` has been run. Applying the OpenTofu bootstrap is a manual step, and GitHub OIDC and application resources remain future scoped work.
+- **Verified repository state.** At the recorded baseline, the repository contains documentation and community files, `.github/CODEOWNERS`, the `repository-checks` and `opentofu-checks` workflows, `.opencode/` delivery configuration, these diagrams, and `infra/` (state bootstrap, an empty `dev` root, and the runbook). F-11 adds a web shell in `src/web/` that runs on demo data, with its own lint, typecheck, test, and build commands and an application-checks workflow. There is no backend and there are no deployment commands.
+- **Verified GitHub delivery state.** The public repository is `jc9-duck/openchat`. GitHub Issues and Project #1 are the scope and status source of truth. Changes follow branch → commit → push → pull request, and merge only on Jeff's instruction.
+- **AWS: state bucket deployed.** The owner applied the bootstrap and migrated its state into the bucket; a following `tofu plan` reported no changes. The bucket name and account ID are not recorded here.
+- **AWS application runtime: not deployed.** CloudFront, Cognito, API Gateway, Lambda, DynamoDB, message S3, KMS CMKs, Bedrock, and the GitHub OIDC deployment role are not deployed. The target diagram is not evidence of deployment.
 - **Local authoring environment.** draw.io desktop exported the SVGs and temporary PNG previews used for inspection.
-- **Legend/update rule.** Solid borders mean verified present; dashed boundaries mean not deployed or not verified; future AWS resources are intentionally omitted. Update this view in the same PR as any infrastructure change and record the new verified date and commit.
+- **Legend/update rule.** Each box states its status in text; the dashed boundary marks the AWS account; future AWS resources are intentionally omitted. Update this view in the same PR as any infrastructure change and record the new verified date and commit.
 
 ## Editing and exporting
 

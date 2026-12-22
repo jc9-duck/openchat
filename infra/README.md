@@ -1,6 +1,6 @@
 # OpenTofu configuration
 
-**Status: configuration only.** No AWS resources have been deployed from it.
+**Status:** the remote-state bucket has been bootstrapped. No application resources are deployed. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
@@ -27,19 +27,19 @@ These steps are run manually by the repository owner. Coding agents do not run t
 
 Run from a checkout of `main`, not from a feature worktree that will be removed: until step 4 succeeds, the only copy of the bootstrap state is a local file.
 
-1. Sign in and choose the bucket name. Replace both placeholder values.
+1. Sign in and generate a unique bucket name. Replace the profile name.
 
    ```bash
    export AWS_PROFILE=your-sso-profile
    aws sso login
    aws sts get-caller-identity   # confirm this is the intended account
-   export TF_VAR_state_bucket_name=your-globally-unique-bucket-name
+   export TF_VAR_state_bucket_name="openchat-tfstate-$(openssl rand -hex 4)"
    ```
 
-2. Create the local backend settings. Edit `infra/backend.hcl` so `bucket` matches the name above.
+2. Write the local backend settings with the same name.
 
    ```bash
-   cp infra/backend.hcl.example infra/backend.hcl
+   printf 'bucket = "%s"\nregion = "us-east-1"\n' "$TF_VAR_state_bucket_name" > infra/backend.hcl
    ```
 
 3. Create the bucket using local state. Review the plan before applying it.
@@ -78,7 +78,7 @@ Each directory has a committed `.terraform.lock.hcl` that fixes the provider bui
 
 ## Using a new checkout
 
-Recreate the two ignored files (`infra/backend.hcl`, and `infra/bootstrap/backend.tf` if you need the bootstrap root), then run `tofu init -backend-config=../backend.hcl`. The bootstrap root also needs `TF_VAR_state_bucket_name` set. Do not repeat the bootstrap: without `backend.tf`, the bootstrap root starts from empty local state and tries to create a bucket that already exists.
+Recreate the two ignored files (`infra/backend.hcl`, and `infra/bootstrap/backend.tf` if you need the bootstrap root), then run `tofu init -backend-config=../backend.hcl`. The bootstrap root also needs `TF_VAR_state_bucket_name` set to the existing bucket name. Do not repeat the bootstrap: without `backend.tf`, the bootstrap root starts from empty local state and tries to create a bucket that already exists.
 
 ## Recovery
 
