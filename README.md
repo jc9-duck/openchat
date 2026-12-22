@@ -14,7 +14,7 @@ OpenChat is an educational artifact, not a commercial competitor. It is intended
 - Multi-user isolation with Amazon Cognito and no application-managed passwords.
 - A concrete two-user encryption demonstration using separate AWS KMS customer-managed keys.
 - Infrastructure as code using open-source tooling.
-- A public delivery process using GitHub Projects, issues, pull requests, and AI-assisted TPM, developer, tester, and QA roles.
+- A public delivery process using GitHub Projects, issues, pull requests, and AI-assisted OpenCode sessions with optional tester and QA review.
 - Small, reviewable, demonstrable feature increments, with decisions, trade-offs, and limitations documented along the way.
 
 The first release is intentionally bounded: responsive text chat for two approved demo identities, with classic chat behaviors such as stop, copy, automatic titles, and last-response regeneration. Native applications, arbitrary tools, file uploads, RAG, image generation, and public self-service registration are outside the initial MVP.
