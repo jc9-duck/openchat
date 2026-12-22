@@ -36,8 +36,17 @@
     { "action": "edit", "resource": "opencode.jsonc", "effect": "ask" },
 
     // AWS MCP tools can change the AWS account, and the shell denies below do
-    // not cover them, so every call asks.
+    // not cover them, so they ask by default. The read-only tools listed after
+    // the catch-all are allowed; they must follow it because the last match
+    // wins. run_script (arbitrary boto3) and get_presigned_url (can create S3
+    // PUT URLs) deliberately stay at ask.
     { "action": "aws-mcp_*", "resource": "*", "effect": "ask" },
+    { "action": "aws-mcp_aws___search_documentation", "resource": "*", "effect": "allow" },
+    { "action": "aws-mcp_aws___read_documentation", "resource": "*", "effect": "allow" },
+    { "action": "aws-mcp_aws___list_regions", "resource": "*", "effect": "allow" },
+    { "action": "aws-mcp_aws___get_regional_availability", "resource": "*", "effect": "allow" },
+    { "action": "aws-mcp_aws___retrieve_skill", "resource": "*", "effect": "allow" },
+    { "action": "aws-mcp_aws___get_tasks", "resource": "*", "effect": "allow" },
 
     // Read-only inspection.
     { "action": "shell", "resource": "pwd", "effect": "allow" },
