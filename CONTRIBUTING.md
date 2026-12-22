@@ -17,9 +17,9 @@ Security vulnerabilities should be reported privately as described in [SECURITY.
 
 ## Branch and worktree workflow
 
-- Work from a scoped issue and create a dedicated branch in its own Git worktree based on the latest `main`. Use one worktree and one fresh OpenCode session per feature; do not implement directly in the primary checkout.
+- Work from a scoped issue and create a dedicated branch in its own Git worktree based on the latest `main`. Use one worktree per feature and a session dedicated to it, in Claude Code or OpenCode; do not implement directly in the primary checkout.
 - Suggested branch names include the planning reference when available: `feat/F-XX-short-description`, `fix/F-XX-short-description`, or `chore/F-XX-short-description`.
-- OpenCode sessions should follow the one-fresh-session-per-feature rule in [AGENTS.md](AGENTS.md). Keep the worktree and resume the same session for follow-up work.
+- Coding-agent sessions follow the session and tool handoff rules in [AGENTS.md](AGENTS.md). Keep the worktree for follow-up work, and let only one tool or session edit it at a time.
 - After Jeff merges the PR, remove the feature worktree and delete the local feature branch. Never force-remove a worktree containing uncommitted or unmerged work.
 - Keep the change focused on the issue. Do not mix unrelated refactoring, dependency upgrades, or scaffolding into the same PR.
 
