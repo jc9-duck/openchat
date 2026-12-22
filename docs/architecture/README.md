@@ -35,15 +35,16 @@ The diagram is a left-to-right and top-to-bottom description of the planned MVP.
 
 ## As implemented / verified current state
 
-![As-implemented diagram showing repository contents, GitHub delivery state, a deployed OpenTofu state bucket, and an application runtime marked not deployed.](implemented.svg)
+![As-implemented diagram showing repository contents, GitHub delivery state, a deployed OpenTofu state bucket, F-12 frontend infrastructure marked code only and not deployed, and an application runtime marked not deployed.](implemented.svg)
 
-**Caption: As implemented / current verified state.** Last verified **2026-12-22** against repository baseline `main` at commit **`ef4a39b`**. The OpenTofu state bucket is recorded from the owner's `tofu apply` and no-change `tofu plan` output; no independent AWS account inventory was performed.
+**Caption: As implemented / current verified state.** Last verified **2026-12-22** against repository baseline `main` at commit **`3280747`**, plus the F-12 changes on `feat/F-12-static-frontend`. The F-12 frontend infrastructure exists as code only and has not been applied. The OpenTofu state bucket is recorded from the owner's `tofu apply` and no-change `tofu plan` output; no independent AWS account inventory was performed.
 
 ### Text alternative for the implemented diagram
 
-- **Verified repository state.** At the recorded baseline, the repository contains documentation and community files, `.github/CODEOWNERS`, the `repository-checks` and `opentofu-checks` workflows, `.opencode/` delivery configuration, these diagrams, and `infra/` (state bootstrap, an empty `dev` root, and the runbook). F-11 adds a web shell in `src/web/` that runs on demo data, with its own lint, typecheck, test, and build commands and an application-checks workflow. There is no backend and there are no deployment commands.
+- **Verified repository state.** At the recorded baseline, the repository contains documentation and community files, `.github/CODEOWNERS`, the `repository-checks` and `opentofu-checks` workflows, `.opencode/` delivery configuration, these diagrams, and `infra/` (state bootstrap, a `dev` root with the F-12 frontend code, and the runbook). F-11 adds a web shell in `src/web/` that runs on demo data, with its own lint, typecheck, test, and build commands and an application-checks workflow. There is no backend and no deployment pipeline; the owner applies OpenTofu by hand.
 - **Verified GitHub delivery state.** The public repository is `jc9-duck/openchat`. GitHub Issues and Project #1 are the scope and status source of truth. Changes follow branch → commit → push → pull request, and merge only on Jeff's instruction.
 - **AWS: state bucket deployed.** The owner applied the bootstrap and migrated its state into the bucket; a following `tofu plan` reported no changes. The bucket name and account ID are not recorded here.
+- **Frontend infrastructure: code only, not deployed.** A private S3 site bucket, CloudFront with Origin Access Control, an ACM certificate, a CloudFront Function, security headers, and Route 53 alias records are defined in `infra/dev`. Unlike the target diagram, it has no AWS WAF, which is deferred on cost.
 - **AWS application runtime: not deployed.** CloudFront, Cognito, API Gateway, Lambda, DynamoDB, message S3, KMS CMKs, Bedrock, and the GitHub OIDC deployment role are not deployed. The target diagram is not evidence of deployment.
 - **Local authoring environment.** draw.io desktop exported the SVGs and temporary PNG previews used for inspection.
 - **Legend/update rule.** Each box states its status in text; the dashed boundary marks the AWS account; future AWS resources are intentionally omitted. Update this view in the same PR as any infrastructure change and record the new verified date and commit.

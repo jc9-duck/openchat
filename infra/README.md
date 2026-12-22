@@ -1,11 +1,11 @@
 # OpenTofu configuration
 
-**Status:** the remote-state bucket has been bootstrapped. No application resources are deployed. The bootstrap steps below are needed only for a new account or a rebuild.
+**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which has **not** been applied: no application resources are deployed. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
 | `bootstrap/` | One-time creation of the remote-state bucket | `bootstrap/terraform.tfstate` |
-| `dev/` | The single development root configuration (no resources yet) | `dev/terraform.tfstate` |
+| `dev/` | The single development root configuration (static frontend) | `dev/terraform.tfstate` |
 
 ## State design
 
@@ -71,14 +71,80 @@ Run from a checkout of `main`, not from a feature worktree that will be removed:
    ```bash
    cd ../dev
    tofu init -backend-config=../backend.hcl
-   tofu plan   # expect no resources to add, change, or destroy
    ```
+
+   Planning this root also needs the inputs in [Static frontend](#static-frontend-f-12).
 
 Each directory has a committed `.terraform.lock.hcl` that fixes the provider build. Commit any change to it through a pull request.
 
 ## Using a new checkout
 
 Recreate the two ignored files (`infra/backend.hcl`, and `infra/bootstrap/backend.tf` if you need the bootstrap root), then run `tofu init -backend-config=../backend.hcl`. The bootstrap root also needs `TF_VAR_state_bucket_name` set to the existing bucket name. Do not repeat the bootstrap: without `backend.tf`, the bootstrap root starts from empty local state and tries to create a bucket that already exists.
+
+## Static frontend (F-12)
+
+`dev/frontend.tf` defines a private S3 bucket, a CloudFront distribution that reads it through Origin Access Control, an ACM certificate in `us-east-1` validated by DNS, and Route 53 A and AAAA alias records for `openchat.jeffcooper.dev`. It uploads `src/web/dist` as S3 objects, so OpenTofu is the deployment mechanism; there is no `aws s3 sync` step. Costs: [docs/cost.md](../docs/cost.md).
+
+### What you must supply
+
+| Input | How | Notes |
+| --- | --- | --- |
+| `hosted_zone_id` | `infra/dev/terraform.tfvars` (copy `terraform.tfvars.example`) or `TF_VAR_hosted_zone_id` | ID of the existing public `jeffcooper.dev` zone. The plan fails if it is a different zone |
+| `infra/backend.hcl` | Existing ignored file | Recreate it in a new checkout (see above) |
+| AWS session | `aws sso login` | Needs rights to manage S3, CloudFront, ACM, and Route 53 records |
+| A fresh build | `npm ci && npm run build` in `src/web` | Node.js 22 LTS |
+
+The bucket name is generated and the account ID is read at plan time, so neither goes in Git. `aws_region` (default `us-east-1`) and `site_domain_name` (default `openchat.jeffcooper.dev`) can be overridden.
+
+Before the first apply, check that the zone has no existing `openchat` record, and that any CAA record on `jeffcooper.dev` allows Amazon to issue certificates.
+
+### Deploy or update
+
+Run these yourself, from the repository root of an up-to-date `main`:
+
+```bash
+export AWS_PROFILE=your-sso-profile
+aws sso login
+(cd src/web && npm ci && npm run build)
+tofu -chdir=infra/dev init -backend-config=../backend.hcl
+tofu -chdir=infra/dev plan -out=frontend.tfplan
+tofu -chdir=infra/dev apply frontend.tfplan
+rm infra/dev/frontend.tfplan
+```
+
+- **Always build first.** OpenTofu publishes whatever is in `dist`, including a stale or locally modified build. A missing `dist` stops the plan.
+- Do not rebuild between `plan` and `apply`.
+- The first apply waits for certificate validation and for the distribution to deploy, which takes several minutes.
+- HTML is served with `no-cache`, so updates need no invalidation. Files under `assets/` are cached for a year under content-hashed names.
+- An update removes the previous hashed files. A tab left open keeps working from what it already loaded; if the app later splits code into lazy chunks, revisit this.
+- Paths whose last segment has no dot are served `index.html` (`dev/functions/spa-rewrite.js`). A client route containing a dot in its last segment would need a change there.
+
+### After the first apply
+
+Check these yourself; none has been verified:
+
+```bash
+curl -sSI https://openchat.jeffcooper.dev/          # 200, security headers, cache-control: no-cache
+curl -sSI https://openchat.jeffcooper.dev/some/route # 200, the same HTML
+curl -sSI http://openchat.jeffcooper.dev/           # 301 to https
+curl -sSI "https://$(tofu -chdir=infra/dev output -raw site_bucket_name).s3.amazonaws.com/index.html"  # 403
+```
+
+Also load the site in a browser and confirm the console shows no errors.
+
+### Design decisions
+
+**Security.** The bucket is private (all public access blocked, ACLs disabled). Only this distribution, in this account, may read objects, and non-TLS requests are denied. CloudFront signs every origin request, redirects HTTP to HTTPS, and requires TLS 1.2 or later. Encryption at rest is SSE-S3; a KMS key would add a fixed charge to protect files that are public once served. Responses carry HSTS, `nosniff`, `X-Frame-Options: DENY`, a referrer policy, and a narrow CSP (`frame-ancestors`, `base-uri`, `object-src`). A full CSP is deferred until it can be tested against the app. The frontend has no runtime configuration and no secrets. No IAM users, roles, or keys are created.
+
+**Logging.** CloudFront access logs are off: the site is static, and logs would store visitor IP addresses. The trade-off is no request-level record for investigating abuse. CloudTrail event history still records management changes.
+
+**WAF.** Not enabled, on cost grounds. There is no rate limiting.
+
+**Reliability.** S3 and CloudFront are managed services with one origin Region and no failover. The bucket is not versioned because every file can be rebuilt from Git; to roll back, check out the earlier commit, build, and apply.
+
+**Operations.** One root, no modules, no CI deployment yet. Deployment is a manual `plan` and `apply`.
+
+**Performance and sustainability.** Compression, edge caching, and HTTP/3 are on, and nothing runs while idle. `PriceClass_100` uses North American and European edge locations, so visitors elsewhere see higher latency.
 
 ## Recovery
 
