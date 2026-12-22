@@ -97,3 +97,5 @@ tofu -chdir=infra/bootstrap validate
 ```
 
 `init` downloads the AWS provider from the registry. `-backend=false` does not contact AWS.
+
+The [`opentofu-checks` workflow](../.github/workflows/opentofu-checks.yml) runs these checks on every pull request to `main`, with OpenTofu 1.13.13 and no AWS credentials. The committed lock files fix the provider version each run installs.
