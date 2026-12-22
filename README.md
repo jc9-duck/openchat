@@ -1,2 +1,72 @@
-# openchat
-An open-source, serverless chat experience using open-weight models on AWS
+# OpenChat
+
+OpenChat is a public, open-source reference implementation for running a ChatGPT/Claude-style chat experience without depending on closed consumer AI products.
+
+**Status: proof of concept, repository bootstrapping.** The architecture below is planned, not deployed. There is no application source code, infrastructure code, test framework, or CI/CD pipeline in the repository yet. Those capabilities will be introduced through scoped GitHub issues.
+
+## Vision
+
+OpenChat is an educational artifact, not a commercial competitor. It is intended to demonstrate:
+
+- A polished, desktop-first chat experience that remains usable in mobile browsers.
+- Open-weight models served through Amazon Bedrock, admitted through an explicit license and suitability review.
+- A serverless AWS architecture that can scale to zero where practical.
+- Multi-user isolation with Amazon Cognito and no application-managed passwords.
+- A concrete two-user encryption demonstration using separate AWS KMS customer-managed keys.
+- Infrastructure as code using open-source tooling.
+- A public delivery process using GitHub Projects, issues, pull requests, and AI-assisted TPM, developer, tester, and QA roles.
+- Small, reviewable, demonstrable feature increments, with decisions, trade-offs, and limitations documented along the way.
+
+The first release is intentionally bounded: responsive text chat for two approved demo identities, with classic chat behaviors such as stop, copy, automatic titles, and last-response regeneration. Native applications, arbitrary tools, file uploads, RAG, image generation, and public self-service registration are outside the initial MVP.
+
+## Current status
+
+The repository is in its bootstrap phase:
+
+- The approved product and delivery plan defines the initial architecture and backlog.
+- F-01 establishes this README, community files, repository guidance, and baseline ignore rules.
+- Application, infrastructure, CI/CD, and reusable agent configuration are delivered by later issues.
+- No build, test, or deployment commands exist yet. Do not infer commands from the planned architecture; use the documentation added alongside each toolchain.
+
+## Planned architecture
+
+This is the target design, subject to verification and architecture decision records as implementation proceeds. It is **not** a description of running infrastructure.
+
+| Area | Planned approach |
+| --- | --- |
+| Web client | React, Vite, TypeScript, and assistant-ui, with locally owned components |
+| API and compute | Amazon API Gateway REST API with response streaming to on-demand AWS Lambda functions running Node.js/TypeScript |
+| Identity | Cognito user pool with Apple and Google federation, authorization code flow with PKCE, and an allowlist for two approved demo identities |
+| Data | DynamoDB on-demand for conversation metadata; private S3 objects for message bodies |
+| Encryption | A separate KMS customer-managed key per demo user for message writes, with key policies and audit evidence |
+| Model access | Amazon Bedrock Converse/ConverseStream and a reviewed open-weight model catalog |
+| Frontend hosting | Private S3 origin behind CloudFront with Origin Access Control and AWS WAF |
+| Infrastructure | OpenTofu with Terraform-compatible HCL |
+| Delivery | GitHub Actions using OIDC to AWS; no long-lived AWS access keys |
+
+Important boundaries in the planned design:
+
+- The browser receives no AWS credentials and has no direct access to DynamoDB, S3, KMS, or Bedrock.
+- The backend derives tenant identity from a validated Cognito token, never from a browser-supplied user ID.
+- Two customer-managed keys demonstrate key separation and auditability; they do not protect against a fully compromised backend and are not presented as a large-scale design.
+- Third-party models retain their own licenses; the repository's MIT license does not relicense them.
+
+## Where work is tracked
+
+GitHub is the source of truth for current scope and status:
+
+- [GitHub Issues](https://github.com/jc9-duck/openchat/issues) contain scoped features, bugs, chores, and ideas.
+- [GitHub Project](https://github.com/users/jc9-duck/projects/1) tracks status, priority, area, size, and milestone.
+- Milestones group the work from foundation through the MVP and later capabilities.
+
+Planning references such as `F-01` map to issues; the GitHub issue number is authoritative. Do not treat this README or `AGENTS.md` as a status board.
+
+## Contributing
+
+Start with an issue and follow the [contributing guide](CONTRIBUTING.md). Work happens on isolated branches with pull requests; agents may open PRs but only the repository owner merges to `main`.
+
+Please also review the [Code of Conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md).
+
+## License
+
+This repository is licensed under the [MIT License](LICENSE). Models and other third-party components have their own license terms.
