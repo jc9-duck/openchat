@@ -32,6 +32,10 @@ The repository is in its bootstrap phase:
 
 This is the target design, subject to verification and architecture decision records as implementation proceeds. It is **not** a description of running infrastructure.
 
+![Target architecture diagram: browser and Apple/Google identity providers connect to planned AWS edge and identity services; API Gateway and Lambda reach private DynamoDB, S3 message storage, two demo KMS CMKs, and Bedrock. A GitHub Actions OIDC delivery boundary shows the planned deployment role and OpenTofu state. The browser receives no AWS credentials and has no direct access to DynamoDB, S3, KMS, or Bedrock.](docs/architecture/target.svg)
+
+*Target / planned — not deployed.* The diagram is a reviewed MVP design, not an inventory of running infrastructure. See the [architecture diagrams](docs/architecture/README.md) for editable sources, accessible text alternatives, icon-attribution notes, and the separate verified as-implemented view.
+
 | Area | Planned approach |
 | --- | --- |
 | Web client | React, Vite, TypeScript, and assistant-ui, with locally owned components |
