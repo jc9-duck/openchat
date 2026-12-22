@@ -29,10 +29,13 @@ Public credit can be given with the reporter's permission.
 
 ## Security posture during bootstrap
 
-The application is not yet implemented. OpenTofu configuration exists under `infra/`, and the remote-state bucket has been bootstrapped, but no application resources have been deployed. The repository's
-current security baseline is limited to documentation, ignore rules, review
-practices, and lightweight PR checks for whitespace errors, conflict markers,
-and shell syntax. Planned controls are not yet operating controls.
+The application is not yet implemented. OpenTofu configuration exists under `infra/`, the remote-state bucket has been bootstrapped, and the static demo frontend is
+deployed (private S3 origin behind CloudFront with TLS and security headers; see
+the [runbook](infra/README.md#static-frontend-f-12)). No backend, sign-in, or
+data storage is deployed, and there is no WAF or rate limiting. Beyond static
+hosting, the repository's security baseline is documentation, ignore rules,
+review practices, and PR checks. Other planned controls are not yet operating
+controls.
 
 As implementation proceeds, the project intends to use:
 

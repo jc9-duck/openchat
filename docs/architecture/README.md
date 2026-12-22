@@ -5,7 +5,7 @@ This directory contains the two architecture views required by F-60:
 | View | Source | Rendered output | Meaning |
 | --- | --- | --- | --- |
 | Target | [`target.drawio`](target.drawio) | [`target.svg`](target.svg) | Reviewed MVP design — **planned, not deployed** |
-| As implemented | [`implemented.drawio`](implemented.drawio) | [`implemented.svg`](implemented.svg) | Repository, planning, and delivery state verified on the recorded date; State bucket bootstrapped; application runtime not deployed |
+| As implemented | [`implemented.drawio`](implemented.drawio) | [`implemented.svg`](implemented.svg) | Repository, planning, and delivery state verified on the recorded date; State bucket and static frontend deployed; backend not deployed |
 
 The editable `.drawio` files and the rendered `.svg` files are committed together. The SVGs are self-contained: AWS icons are embedded in the files, with no AWS/CDN hotlinks and no dependency on the downloadable AWS icon package at render time.
 
@@ -13,7 +13,7 @@ The editable `.drawio` files and the rendered `.svg` files are committed togethe
 
 ![Target architecture diagram showing a browser and Apple/Google identity providers outside an AWS account boundary; CloudFront and private static S3, Cognito, API Gateway REST, Lambda, DynamoDB metadata, private S3 message storage, two user-specific KMS CMKs, and Bedrock inside the account; and a GitHub Actions OIDC delivery boundary with an IAM deployment role and OpenTofu state. The browser has no AWS credentials and no direct data-plane access.](target.svg)
 
-**Caption: Target / planned — not deployed.** This is the reviewed MVP reference architecture, not an inventory of running infrastructure. Post-MVP documents, image generation, arbitrary tools, native applications, public self-service registration, and RAG are intentionally excluded.
+**Caption: Target / planned — not deployed.** This is the reviewed MVP reference architecture, not an inventory of running infrastructure. Static hosting has since been deployed without WAF; see the as-implemented view. Post-MVP documents, image generation, arbitrary tools, native applications, public self-service registration, and RAG are intentionally excluded.
 
 ### Text alternative for the target diagram
 
@@ -30,22 +30,22 @@ The diagram is a left-to-right and top-to-bottom description of the planned MVP.
    - Lambda reads and writes message body objects in a private S3 bucket. S3 uses SSE-KMS with the caller's assigned user CMK. Two separate KMS customer-managed keys represent demo user 1 and demo user 2, with rotation and audit intent. The mapping is resolved server-side; a KMS key supplied by the browser is never trusted.
    - Lambda invokes Amazon Bedrock through Converse/ConverseStream for a reviewed open-weight model only.
 4. **Data trust boundary (private data plane).** DynamoDB, message S3, and the two KMS CMKs are inside this boundary. The browser has no direct network or credential path to it.
-5. **CI/CD trust boundary (crosses the account boundary by design).** GitHub Actions is the external OIDC issuer. It assumes a repository/branch/environment-scoped AWS IAM deployment role with short-lived credentials; no long-lived AWS keys are stored in the repository. OpenTofu state uses a private, versioned, encrypted S3 backend with state locking; that bucket is bootstrapped. The deployment role and application resources are not deployed.
+5. **CI/CD trust boundary (crosses the account boundary by design).** GitHub Actions is the external OIDC issuer. It assumes a repository/branch/environment-scoped AWS IAM deployment role with short-lived credentials; no long-lived AWS keys are stored in the repository. OpenTofu state uses a private, versioned, encrypted S3 backend with state locking; that bucket is bootstrapped. The deployment role and backend resources are not deployed.
 6. **Legend and attribution.** Solid arrows are runtime request/data flows; dashed arrows are authentication, encryption, or deployment relationships. Apart from the OpenTofu state bucket, every AWS component is planned. The footer credits AWS Architecture Icons and links to this page.
 
 ## As implemented / verified current state
 
-![As-implemented diagram showing repository contents, GitHub delivery state, a deployed OpenTofu state bucket, F-12 frontend infrastructure marked code only and not deployed, and an application runtime marked not deployed.](implemented.svg)
+![As-implemented diagram showing repository contents, GitHub delivery state, a deployed OpenTofu state bucket, a deployed F-12 static frontend, and backend services marked not deployed.](implemented.svg)
 
-**Caption: As implemented / current verified state.** Last verified **2026-12-22** against repository baseline `main` at commit **`3280747`**, plus the F-12 changes on `feat/F-12-static-frontend`. The F-12 frontend infrastructure exists as code only and has not been applied. The OpenTofu state bucket is recorded from the owner's `tofu apply` and no-change `tofu plan` output; no independent AWS account inventory was performed.
+**Caption: As implemented / current verified state.** Last verified **2026-12-22** against repository baseline `main` at commit **`12dce10`**. The F-12 static frontend is recorded from the owner's `tofu apply` and HTTPS checks against the live site. The OpenTofu state bucket is recorded from the owner's `tofu apply` and no-change `tofu plan` output; no independent AWS account inventory was performed.
 
 ### Text alternative for the implemented diagram
 
-- **Verified repository state.** At the recorded baseline, the repository contains documentation and community files, `.github/CODEOWNERS`, the `repository-checks` and `opentofu-checks` workflows, `.opencode/` delivery configuration, these diagrams, and `infra/` (state bootstrap, a `dev` root with the F-12 frontend code, and the runbook). F-11 adds a web shell in `src/web/` that runs on demo data, with its own lint, typecheck, test, and build commands and an application-checks workflow. There is no backend and no deployment pipeline; the owner applies OpenTofu by hand.
+- **Verified repository state.** At the recorded baseline, the repository contains documentation and community files, `.github/CODEOWNERS`, the `repository-checks` and `opentofu-checks` workflows, `.opencode/` delivery configuration, these diagrams, and `infra/` (state bootstrap, a `dev` root with the F-12 static frontend, and the runbook). F-11 adds a web shell in `src/web/` that runs on demo data, with its own lint, typecheck, test, and build commands and an application-checks workflow. There is no backend and no deployment pipeline; the owner applies OpenTofu by hand.
 - **Verified GitHub delivery state.** The public repository is `jc9-duck/openchat`. GitHub Issues and Project #1 are the scope and status source of truth. Changes follow branch → commit → push → pull request, and merge only on Jeff's instruction.
 - **AWS: state bucket deployed.** The owner applied the bootstrap and migrated its state into the bucket; a following `tofu plan` reported no changes. The bucket name and account ID are not recorded here.
-- **Frontend infrastructure: code only, not deployed.** A private S3 site bucket, CloudFront with Origin Access Control, an ACM certificate, a CloudFront Function, security headers, and Route 53 alias records are defined in `infra/dev`. Unlike the target diagram, it has no AWS WAF, which is deferred on cost.
-- **AWS application runtime: not deployed.** CloudFront, Cognito, API Gateway, Lambda, DynamoDB, message S3, KMS CMKs, Bedrock, and the GitHub OIDC deployment role are not deployed. The target diagram is not evidence of deployment.
+- **AWS: static frontend deployed.** A private S3 site bucket, CloudFront with Origin Access Control, an ACM certificate, a CloudFront Function, security headers, and Route 53 alias records serve the demo shell at `openchat.jeffcooper.dev`. The owner applied it, and HTTPS checks on 2026-12-22 confirmed the site responds. Direct S3 access being refused has not been tested. Unlike the target diagram, it has no AWS WAF, which is deferred on cost.
+- **AWS backend: not deployed.** Cognito, API Gateway, Lambda, DynamoDB, message S3, KMS CMKs, Bedrock, and the GitHub OIDC deployment role are not deployed. The target diagram is not evidence of deployment.
 - **Local authoring environment.** draw.io desktop exported the SVGs and temporary PNG previews used for inspection.
 - **Legend/update rule.** Each box states its status in text; the dashed boundary marks the AWS account; future AWS resources are intentionally omitted. Update this view in the same PR as any infrastructure change and record the new verified date and commit.
 

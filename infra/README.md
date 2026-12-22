@@ -1,6 +1,6 @@
 # OpenTofu configuration
 
-**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which has **not** been applied: no application resources are deployed. The bootstrap steps below are needed only for a new account or a rebuild.
+**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. No backend resources are deployed. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
@@ -119,9 +119,17 @@ rm infra/dev/frontend.tfplan
 - An update removes the previous hashed files. A tab left open keeps working from what it already loaded; if the app later splits code into lazy chunks, revisit this.
 - Paths whose last segment has no dot are served `index.html` (`dev/functions/spa-rewrite.js`). A client route containing a dot in its last segment would need a change there.
 
-### After the first apply
+### Checks after an apply
 
-Check these yourself; none has been verified:
+On 2026-12-22 the owner ran `tofu plan` (17 to add, 0 to change, 0 to destroy) and `tofu apply`. Afterwards:
+
+- The home page returned 200 with the security headers and `no-cache` (owner and agent), and rendered in the owner's browser.
+- A client route returned 200, HTTP returned 301 to HTTPS, and a missing asset returned 403.
+- The JavaScript file was served with Brotli compression and immutable caching, and a second request was a CloudFront cache hit.
+
+**Not yet verified:** that direct S3 access returns 403 (the last command below), and an update deployment. The browser console was not reported.
+
+A Mac that looked the name up before the record existed may keep failing to resolve it for a while; flushing the DNS cache is `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`.
 
 ```bash
 curl -sSI https://openchat.jeffcooper.dev/          # 200, security headers, cache-control: no-cache

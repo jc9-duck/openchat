@@ -1,6 +1,6 @@
 # Cost inventory
 
-What OpenChat is expected to be charged for. **Only the OpenTofu state bucket has been deployed**, so nothing here is a measured cost. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
+What OpenChat is expected to be charged for. **The OpenTofu state bucket and the static frontend are deployed**, but no costs have been measured: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
 
 ## Inventory
 
@@ -24,9 +24,9 @@ API Gateway and Lambda, also in the target design, are usage-based and will be a
 
 [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) alerts are informational. They **do not stop or cap spending**, and billing data lags actual usage. Limiting spend needs application limits, service quotas, and someone acting on the alert.
 
-## Static frontend (F-12: code written, not deployed)
+## Static frontend (F-12: deployed 2026-12-22)
 
-The public address <https://openchat.jeffcooper.dev> is not live. The configuration is in [`infra/dev`](../infra/README.md). Prices below were read from the AWS pricing pages on 2026-12-22 (US and Europe rates); check them again before relying on them.
+The public address is <https://openchat.jeffcooper.dev>. The configuration is in [`infra/dev`](../infra/README.md). Prices below were read from the AWS pricing pages on 2026-12-22 (US and Europe rates); check them again before relying on them.
 
 **F-12 adds no fixed monthly charge.** The owner's rule is no fixed monthly costs other than the planned KMS keys. The existing `jeffcooper.dev` hosted zone keeps its current monthly charge.
 
