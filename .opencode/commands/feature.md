@@ -1,5 +1,5 @@
 ---
-description: Deliver one scoped GitHub issue through TPM, developer, tester, and QA handoffs with evidence and no merge
+description: Deliver one scoped GitHub issue through TPM, developer, tester, and QA handoffs with evidence and HITL-gated merge
 agent: tpm
 subagent: false
 ---
@@ -23,6 +23,7 @@ This command runs in the current session. That session must be the one fresh Ope
 - Confirm the repository from `gh repo view --json nameWithOwner`; do not assume another repository.
 - Fetch `origin`. Create one branch from the latest `origin/main`, using `feat/F-XX-short-description`, `fix/...`, `chore/...`, or `docs/...` as appropriate. If there is no planning reference, use `feat/<issue-number>-short-description`.
 - Always create or reuse the feature's dedicated worktree; never implement in the primary checkout. If the current checkout is already this feature's dedicated worktree, reuse it. Otherwise create `../openchat-worktrees/<issue>-<slug>` with `git worktree add <path> -b <branch> origin/main` (or reuse the existing worktree for this branch) and run all work from that worktree root. Do not switch the primary checkout to the feature branch.
+- If the session is not already rooted at that worktree, stop after creating or locating it and ask the user to resume this same session from the worktree root (for example, `opencode --session <session-id>` from that directory). If the branch exists but its worktree does not, create it with `git worktree add <path> <branch>` before resuming. Do not implement in the primary checkout.
 - Do not start another feature in this session. Parallel features require separate user-requested sessions and worktrees with no shared files or infrastructure.
 - Move the issue's Project item to `In progress` when it is currently in `Backlog` or `Ready` and Project tooling is available. Resolve the Project, field, and option IDs from `gh project view`, `gh project field-list`, and `gh project item-list`; do not hardcode stale IDs.
 - Keep the issue, branch, worktree, and PR as the durable record. On follow-up, resume this same session and worktree and reconstruct state from those artifacts rather than relying on memory.
@@ -37,7 +38,7 @@ Delegate to the `developer` subagent with a complete scope packet:
 - Documentation and test expectations.
 - Required evidence: branch, commits, PR URL, changed files, exact commands and outcomes, documentation updates, and limitations.
 
-The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` using `gh pr create --body-file <file>` with a summary, verification, and `Closes #<issue>`. The developer must not merge autonomously or approve; a merge requires the HITL rule.
+The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` by writing `tmp/pr-body.md` and running `gh pr create --body-file tmp/pr-body.md` with a summary, verification, and `Closes #<issue>`. The developer must not merge autonomously or approve; a merge requires the HITL rule. Delete the scratch body file after the PR is created.
 
 If the developer reports missing or ambiguous scope, resolve it with the user before proceeding. If the developer returns without a PR, send the work back.
 
@@ -51,13 +52,13 @@ Delegate to the `tester` subagent with the issue, acceptance criteria, PR/branch
 - Retest evidence after fixes.
 - A clear statement of checks that could not run because the repository has no toolchain yet.
 
-Attach the tester's evidence block to the PR with `gh pr comment --body-file <file>`. If the tester finds failures, return them to the developer with the evidence, then retest after the fix.
+Attach the tester's evidence block to the PR by writing `tmp/tester-evidence.md` and running `gh pr comment --body-file tmp/tester-evidence.md`; delete the scratch file afterward. If the tester finds failures, return them to the developer with the evidence, then retest after the fix.
 
 ## 5. Coordinate QA findings
 
 Delegate to the `qa` subagent with the issue, acceptance criteria, PR, and test evidence. Require review of behavior, security, accessibility, regression risk, test coverage, documentation, and PR quality.
 
-If the repository provides the `pr-review` skill and `pr-reviewer` subagent, QA uses that read-only path rather than a duplicate review checklist. Attach the resulting QA report to the PR with `gh pr comment --body-file <file>`. Return confirmed findings to the developer, then request a focused re-review after fixes.
+If the repository provides the `pr-review` skill and `pr-reviewer` subagent, QA uses that read-only path rather than a duplicate review checklist. Attach the resulting QA report by writing `tmp/qa-report.md` and running `gh pr comment --body-file tmp/qa-report.md`; delete the scratch file afterward. Return confirmed findings to the developer, then request a focused re-review after fixes.
 
 ## 6. TPM acceptance and handoff to Jeff
 
@@ -72,7 +73,7 @@ Before recommending acceptance:
 Then:
 
 1. Move the Project item to `In review` and the issue planning status to `In review` when tooling permits. Do not mark `Done`.
-2. Add a PR comment headed `## TPM acceptance evidence` using `gh pr comment --body-file <file>` with:
+2. Add a PR comment headed `## TPM acceptance evidence` by writing `tmp/tpm-acceptance.md` and running `gh pr comment --body-file tmp/tpm-acceptance.md`; delete the scratch file afterward. Include:
    - Acceptance-criteria checklist and evidence links.
    - Implementation/branch/PR summary.
    - Test evidence summary.

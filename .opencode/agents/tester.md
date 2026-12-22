@@ -119,6 +119,9 @@ permissions:
   - action: shell
     resource: "opencode --version"
     effect: allow
+  - action: shell
+    resource: "gh pr merge *"
+    effect: deny
   - action: subagent
     resource: "*"
     effect: deny

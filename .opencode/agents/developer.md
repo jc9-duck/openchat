@@ -1,5 +1,5 @@
 ---
-description: Implements one scoped issue on a feature branch, updates docs and tests, and opens a PR without merging
+description: Implements one scoped issue on a feature branch, updates docs and tests, and opens a PR; merges only under the HITL rule
 mode: subagent
 permissions:
   - action: edit
@@ -179,7 +179,7 @@ Read the root `AGENTS.md` and the relevant approved-plan sections supplied with 
    - Verification performed, including exact commands and anything not run.
    - Test and QA evidence when available.
    - `Closes #<issue>`.
-   Use `gh pr create --body-file <file>` so the body is passed safely.
+   Use `gh pr create --body-file tmp/pr-body.md` so the body is passed safely; delete the scratch file after the PR is created.
 7. Do not merge autonomously. Merge only the specific PR named by Jeff under the `AGENTS.md` HITL rule, using `gh pr merge <pr>`; `Allow once` is the only valid prompt response. Never use `--admin`, `--auto`, an MCP merge tool, a saved/standing approval, or an inferred instruction. Never submit a PR review/approval, change branch protection, or approve a deployment.
 
 ## Handoff back to TPM

@@ -23,7 +23,7 @@ If an obvious duplicate exists, show it to the user and ask whether to add a com
 
 ## 2. Create the idea issue
 
-Create one issue with `gh issue create` using a short title, the `type:idea` label, and this body shape:
+Create one issue with `gh issue create` using a short title, the `type:idea` label, and this body shape. Write the body to `tmp/idea-body.md` and pass `--body-file tmp/idea-body.md`; delete the scratch file after the issue is created.
 
 ```markdown
 ## Idea
@@ -43,7 +43,7 @@ Create one issue with `gh issue create` using a short title, the `type:idea` lab
 Captured with `/idea`. This is an uncommitted idea in the Idea inbox, not approved scope. Triage is required before it can become a feature.
 ```
 
-Pass the title, body, and search keywords as safely quoted arguments. Do not use `eval` or interpolate untrusted text into shell code. Capture the returned issue URL. If creation fails, report the failure and stop; do not retry with a different issue.
+Pass the title and search keywords as safely quoted arguments, and pass the body through `--body-file tmp/idea-body.md`. Do not use `eval` or interpolate untrusted text into shell code. Capture the returned issue URL. If creation fails, report the failure and stop; do not retry with a different issue.
 
 ## 3. Add it to the Project Idea inbox
 
