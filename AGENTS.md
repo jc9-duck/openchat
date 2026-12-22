@@ -4,7 +4,7 @@ Stable guidance for OpenCode sessions working in OpenChat. Keep this file focuse
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation and community files only. The application, infrastructure, test framework, CI/CD workflows, and `.opencode/` delivery configuration do not exist yet.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, and OpenCode delivery-agent configuration only. The application, infrastructure, test framework, and CI/CD workflows do not exist yet.
 
 - Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands.
 - Do not scaffold an application, install a toolchain, or add workflows unless the scoped issue explicitly requires it.
@@ -55,7 +55,7 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 
 - Keep changes limited to the scoped issue. Avoid drive-by refactors, formatting sweeps, or unrelated scaffolding.
 - Follow the style of surrounding files. Do not introduce a package manager, framework, linter, test runner, or IaC structure without an issue that authorizes it.
-- Planned top-level areas are `src/` for application code, `infra/` for OpenTofu, `config/` for reviewed configuration, `tests/` for tests, `docs/` for documentation and ADRs, `.github/` for repository automation, and `.opencode/` for agent workflows. These directories may not exist until their issues are delivered.
+- Planned top-level areas are `src/` for application code, `infra/` for OpenTofu, `config/` for reviewed configuration, `tests/` for tests, `docs/` for documentation and ADRs, `.github/` for repository automation, and `.opencode/` for agent workflows. Some of these directories may not exist until their issues are delivered.
 - Keep public documentation accurate about what exists. Label planned behavior clearly and remove that label only when the capability is implemented.
 - Do not commit generated files that can be reproduced from source, except where an issue explicitly requires a generated artifact.
 - Use descriptive branches such as `chore/F-01-repository-baseline`, `feat/F-XX-short-description`, or `fix/F-XX-short-description`, using the planning reference when one exists.
@@ -69,10 +69,21 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 - Work from a GitHub issue with a stated scope. Every change follows the same path: branch from `main`, commit on that branch, push, open a PR, and merge through that PR. Never commit or push directly to `main`, including for documentation, chores, or hotfixes.
 - GitHub `main` protection should require a pull request and block direct pushes, force pushes, and branch deletion. Protection enforces this workflow; it does not replace the requirement to follow it.
 - PR titles should identify the planning reference, for example `F-01: Initialize public repository baseline`. PR bodies should include a summary, verification performed, and `Closes #<issue>`.
-- Attach test evidence and QA findings to the PR when those roles or checks exist.
+- Attach test evidence and QA findings to the PR.
 - Agents may create branches, commits, pushes, and PRs; comment on issues and PRs; and update Project status where permitted.
 - **No autonomous merges.** Agents must not push directly to `main`, merge PRs, or approve production deployments. Only Jeff may merge to `main`; TPM or QA acceptance does not replace Jeff's review and merge.
 - Agents must not bypass branch protection. An agent may configure or strengthen protection only when Jeff explicitly directs that repository-administration work; ordinary feature work must not weaken or remove it.
+
+## Delivery agents and OpenCode workflow
+
+- `.opencode/agents/` defines the TPM, developer, tester, and QA roles. `.opencode/commands/feature.md` and `.opencode/commands/idea.md` provide `/feature <issue>` and `/idea <idea>`.
+- Start a feature with `/feature <issue>` in one fresh OpenCode session from the repository root (or its dedicated worktree). Resume the same session for follow-up work; the issue, branch, and PR remain the durable record.
+- `/feature` coordinates implementation, independent test evidence, QA findings, and TPM acceptance evidence. It stops at `In review`; it never merges.
+- `/idea` creates a lightweight `type:idea` issue and places it in the Project `Idea inbox`. It does not add acceptance criteria, priority, a branch, or committed scope.
+- `opencode.jsonc` configures the development-session model and hard delivery guardrails. Amazon Ergo-1.0 is used through OpenCode where that Bedrock model is configured. This is a development-tool choice only and does not admit Ergo to OpenChat's runtime model catalog; catalog admission requires the separate license and suitability review.
+- Agent permissions and policies block common direct-main, force-push, PR-merge, self-approval, and repository-administration paths. They are defense in depth, not a complete sandbox; GitHub branch protection and Jeff's review remain authoritative.
+- Agents must not edit `.opencode/**` or `opencode.json*` during ordinary feature work. Agent-configuration changes require an explicitly scoped, Jeff-directed administration change.
+- QA reuses a repository PR-review skill and read-only reviewer agent when they exist rather than maintaining a duplicate review procedure.
 
 ## Verification expectations
 
