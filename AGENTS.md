@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Stable guidance for OpenCode sessions working in OpenChat. Keep this file focused on durable project rules, not current feature status.
+Stable guidance for coding-agent sessions working in OpenChat, whether they use Claude Code or OpenCode. Unless a rule is labeled as specific to one tool, it applies to both. Keep this file focused on durable project rules, not current feature status.
 
 ## Bootstrap status
 
@@ -62,31 +62,60 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 
 ## Session, branch, and PR workflow
 
-- Use **one fresh OpenCode session per feature** and **one dedicated Git worktree per feature**, with its own branch created from the latest `main`. Do not implement features directly in the primary checkout. Start the session from the feature worktree root so this file is loaded.
-- Create each feature worktree from the latest `main`, for example with `git worktree add <path> -b <branch> origin/main`. Keep the worktree and resume the same session for follow-up work on that feature rather than starting a new session or worktree for every prompt.
+These rules apply to Claude Code and OpenCode alike.
+
+- Use **one dedicated Git worktree and branch per feature**, created from the latest `main`. Do not implement features directly in the primary checkout.
+- Use a session dedicated to that one feature. Start it fresh, from the feature worktree root, and resume it for follow-up work in the same tool rather than starting a new one for every prompt. Read this file before doing anything else; do not assume the tool loaded it automatically.
+- Create each feature worktree from the latest `main`, for example with `git fetch origin` followed by `git worktree add <path> -b <branch> origin/main`. Keep the worktree for follow-up work on that feature.
 - Run independent features in parallel only when they use separate worktrees and do not contend for the same files or infrastructure.
-- Treat the GitHub issue, branch, worktree, and pull request as durable state. Do not rely on session memory for continuity.
+- Treat the GitHub issue, branch, worktree, pull request, and handoff comments as durable state. Do not rely on session memory for continuity.
 - Work from a GitHub issue with a stated scope. Every change follows the same path: create a feature worktree and branch from `main`, commit on that branch, push, open a PR, and merge through that PR. Never commit or push directly to `main`, including for documentation, chores, or hotfixes.
 - After the PR is merged to `main`, remove the feature worktree and delete the local feature branch, for example with `git worktree remove <path>` followed by `git branch -d <branch>` from the primary checkout. Confirm there is no uncommitted or unmerged work before removal; never force-remove a worktree to discard work. Keep the worktree until the PR is merged and follow-up work is complete.
 - GitHub `main` protection should require a pull request and block direct pushes, force pushes, and branch deletion. Protection enforces this workflow; it does not replace the requirement to follow it.
 - PR titles should identify the planning reference, for example `F-01: Initialize public repository baseline`. PR bodies should include a summary, verification performed, and `Closes #<issue>`.
 - Put the verification actually performed in the PR description. Independent tester or QA output is optional and, when used, is attached to the PR.
-- Agents may create branches, commits, pushes, and PRs, and comment on issues and PRs. **Agents never merge.** For the Solo MVP, Jeff merges each PR in the GitHub UI. There is no agent merge path: `gh pr merge`, `gh api` writes and GraphQL, and GitHub MCP merge tools are denied, and no approval prompt exists for them. Passing checks or an agent's recommendation is not merge authorization. Agents also do not push directly to `main` or approve production deployments.
+- Agents may create branches, commits, pushes, and PRs, and comment on issues and PRs. **Agents never merge.** For the Solo MVP, Jeff merges each PR in the GitHub UI. Do not merge through `gh pr merge`, `gh api` writes or GraphQL, GitHub MCP merge tools, local merges pushed to `main`, or auto-merge. Passing checks or an agent's recommendation is not merge authorization. Agents also do not approve production deployments.
 - Agents must not bypass branch protection. An agent may configure or strengthen protection only when Jeff explicitly directs that repository-administration work; ordinary feature work must not weaken or remove it.
 
-## OpenCode workflow and permissions
+## Agent safety rules
 
-Permissions live in `opencode.jsonc` as one small shared policy (issue #88). They are a **guardrail, not a complete shell sandbox**: matching is text-based, so an arbitrary interpreter, script, or obfuscated command can evade it. GitHub branch protection and Jeff's review remain authoritative.
+These rules apply to Claude Code and OpenCode alike, in addition to the security rules above.
+
+- **Push.** Push only the current feature branch, by name, to the matching branch on `origin`. Never push `main`, force-push, push multiple refs or wildcards, or delete remote branches.
+- **AWS.** Ordinary sessions must not receive AWS credentials and must not run AWS or deployment commands, including `tofu` or `terraform` plan, apply, or destroy. Jeff runs AWS SSO, `tofu plan`, and `tofu apply` manually. Only credential-free `tofu fmt`, `tofu validate`, and `tofu init -backend=false` are allowed, and only once an `infra/` toolchain exists. Do not start a session from an environment that holds AWS credentials.
+- **Credentials and secrets.** Do not read, copy, print, or modify anything under `~/.ssh` or `~/.aws`, GitHub CLI credentials or tokens, keychains, `.netrc` or Git credential files, `.env` files (`.env.example` is fine), private keys, or OpenTofu state and `*.tfvars` (`*.tfvars.example` is fine).
+- **Host and other projects.** Stay inside the active worktree and the session's scratch directory, apart from the Git operations that create or remove feature worktrees. Do not read or change unrelated projects or other host files without Jeff's explicit approval. Do not use `sudo`, install packages globally, or change shell profiles, global Git configuration, or OS settings.
+- **Tool configuration.** Do not edit `.opencode/**`, `opencode.json*`, `.claude/**`, or other agent permission settings during ordinary feature work. Changing permissions requires an explicitly scoped, Jeff-directed administration change.
+
+## Tool handoff
+
+Claude Code and OpenCode may be used alternately on the same feature.
+
+- The issue, branch, pull request, and handoff comment are the durable state. A tool's chat history, memory, and task list do not carry over.
+- **Only one tool or session edits a worktree at a time.** Finish or stop the current session before another one starts editing.
+- Before switching tools, post a comment on the issue or PR recording: completed work, verification performed (exact commands and results), remaining work, and blockers. State any uncommitted or unpushed changes and where the worktree is.
+- The incoming tool reads the issue, PR, and handoff comment, then inspects the actual state before editing: `git status`, uncommitted changes, the diff from `origin/main`, and recent commits. If the comment and the repository disagree, trust the repository for what exists, and ask Jeff if the intent is unclear.
+
+## How the rules are enforced
+
+- **`opencode.jsonc` permissions apply only to OpenCode.** Claude Code does not read that file and is not technically constrained by it, including its denies for AWS, secrets, pushes, and merges.
+- This repository has no Claude Code settings. Claude Code must therefore follow the equivalent safety rules in this file by instruction, unless separate Claude Code settings are added. A command that Claude Code's own permission mode would allow is not thereby permitted by these rules.
+- GitHub branch protection and Jeff's review remain authoritative for both tools.
+
+## OpenCode-specific workflow and permissions
+
+Everything in this section describes OpenCode only.
+
+Permissions live in `opencode.jsonc` as one small shared policy (issue #88). They are a **guardrail, not a complete shell sandbox**: matching is text-based, so an arbitrary interpreter, script, or obfuscated command can evade it.
 
 - **Agents.** The Build agent does the work: read, edit, search, local Git, commits, feature-branch push, and issue/PR/Project updates. Plan stays read-only (edits denied, writes not allowlisted). `.opencode/agents/` also defines optional `tester` and `qa` reviewers (review-oriented, no GitHub or Git writes) and the standalone `pr-reviewer`. There is no required multi-agent handoff.
 - **Commands.** `/feature <issue>` delivers one scoped issue from a dedicated worktree through a PR and stops at `In review`. `/idea <idea>` files a lightweight `type:idea` issue in the Project `Idea inbox`.
 - **Boundary.** Routine reads, edits, searches, and local Git inside the active worktree run without prompts. Access outside the worktree and the approved scratch directory (`/tmp/openchat/`) is interactive: reads and edits both prompt. The edit deny rules in `opencode.jsonc` are a backstop; in live testing the prompt came first, so do not rely on a silent deny. Unlisted shell commands ask.
 - **Always denied.** Anything under `~/.ssh` or `~/.aws`, GitHub CLI credentials, keychains, `.env` files (not `.env.example`), private keys, and OpenTofu state or `*.tfvars`; `sudo`, global package installs, shell-profile changes, and OS configuration commands; and compound shell composition (`;`, `&`, `|`, redirection, command substitution). Put long text in files under `tmp/` and use `git commit -F` and `gh ... --body-file`.
-- **Push.** Raw `git push` is denied. Push a feature branch with `.opencode/scripts/agent-push <branch>`, which refuses `main`, force, wildcards, and multiple refspecs. A direct push command is not offered because wildcard rules cannot count arguments, so they cannot reliably tell one refspec from two. The wrapper uses `--no-verify`; server-side checks remain authoritative.
-- **AWS.** Ordinary Build sessions must not receive AWS credentials and must not run AWS, deployment, or `tofu plan/apply/destroy` commands; those are denied. Jeff runs AWS SSO and `tofu plan`/`tofu apply` manually. Only credential-free `tofu fmt`, `tofu validate`, and `tofu init -backend=false` are allowed, and only once an `infra/` toolchain exists. Permissions cannot remove credentials already in the environment of the process that launched OpenCode.
-- **Merges.** Agents never merge (see above). Jeff merges in the GitHub UI.
+- **Push.** In OpenCode, raw `git push` is denied. Push a feature branch with `.opencode/scripts/agent-push <branch>`, which refuses `main`, force, wildcards, and multiple refspecs. A direct push command is not offered because wildcard rules cannot count arguments, so they cannot reliably tell one refspec from two. The wrapper uses `--no-verify`; server-side checks remain authoritative.
+- **AWS and merges.** AWS, deployment, and `tofu plan/apply/destroy` commands are denied, as are `gh pr merge`, `gh api` writes and GraphQL, and GitHub MCP merge tools; no approval prompt exists for them. Permissions cannot remove credentials already in the environment of the process that launched OpenCode.
 - **Wrappers.** The other `.opencode/scripts/agent-*` wrappers from the earlier workflow are no longer required or allowlisted and may be removed later. Use plain `git commit` and `gh` commands. `agent-push` is the only wrapper in the routine path.
-- **Configuration changes.** Edits to `.opencode/**` and `opencode.json*` prompt, and agents must not make them during ordinary feature work. Changing permissions requires an explicitly scoped, Jeff-directed administration change.
+- **Configuration changes.** Edits to `.opencode/**` and `opencode.json*` prompt.
 - `opencode.jsonc` also sets the development-session model (Amazon Ergo-1.0 through Bedrock where configured). This is a development-tool choice only and does not admit Ergo to OpenChat's runtime model catalog; catalog admission requires the separate license and suitability review.
 
 ## Verification expectations
