@@ -48,9 +48,6 @@ permissions:
     resource: "git switch *"
     effect: allow
   - action: shell
-    resource: "git checkout *"
-    effect: allow
-  - action: shell
     resource: "git worktree *"
     effect: allow
   - action: shell
@@ -60,19 +57,22 @@ permissions:
     resource: "git commit *"
     effect: allow
   - action: shell
-    resource: "git restore *"
-    effect: allow
-  - action: shell
-    resource: "git stash *"
-    effect: allow
-  - action: shell
     resource: "git merge *"
     effect: allow
   - action: shell
     resource: "git rebase *"
     effect: allow
   - action: shell
-    resource: "git push *"
+    resource: ".opencode/scripts/agent-push *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-push *"
+    effect: allow
+  - action: shell
+    resource: "* .opencode/scripts/agent-push *"
+    effect: allow
+  - action: shell
+    resource: "* ./.opencode/scripts/agent-push *"
     effect: allow
   - action: shell
     resource: "gh issue view *"
@@ -85,9 +85,6 @@ permissions:
     effect: allow
   - action: shell
     resource: "gh issue comment *"
-    effect: allow
-  - action: shell
-    resource: "gh issue edit *"
     effect: allow
   - action: shell
     resource: "gh pr view *"
@@ -135,12 +132,6 @@ permissions:
     resource: "gh project item-list *"
     effect: allow
   - action: shell
-    resource: "gh project item-add *"
-    effect: allow
-  - action: shell
-    resource: "gh project item-edit *"
-    effect: allow
-  - action: shell
     resource: "ls *"
     effect: allow
   - action: shell
@@ -150,22 +141,43 @@ permissions:
     resource: "which *"
     effect: allow
   - action: shell
-    resource: "npm *"
+    resource: "npm ci"
     effect: allow
   - action: shell
-    resource: "npx *"
+    resource: "npm install"
     effect: allow
   - action: shell
-    resource: "pnpm *"
+    resource: "npm test *"
     effect: allow
   - action: shell
-    resource: "yarn *"
+    resource: "npm run *"
     effect: allow
   - action: shell
-    resource: "bun *"
+    resource: "pnpm install *"
     effect: allow
   - action: shell
-    resource: "node *"
+    resource: "pnpm test *"
+    effect: allow
+  - action: shell
+    resource: "pnpm run *"
+    effect: allow
+  - action: shell
+    resource: "yarn install *"
+    effect: allow
+  - action: shell
+    resource: "yarn test *"
+    effect: allow
+  - action: shell
+    resource: "yarn run *"
+    effect: allow
+  - action: shell
+    resource: "bun install *"
+    effect: allow
+  - action: shell
+    resource: "bun test *"
+    effect: allow
+  - action: shell
+    resource: "bun run *"
     effect: allow
   - action: shell
     resource: "tsc *"
@@ -177,7 +189,16 @@ permissions:
     resource: "playwright *"
     effect: allow
   - action: shell
-    resource: "tofu *"
+    resource: "tofu fmt *"
+    effect: allow
+  - action: shell
+    resource: "tofu validate *"
+    effect: allow
+  - action: shell
+    resource: "tofu plan *"
+    effect: allow
+  - action: shell
+    resource: "tofu test *"
     effect: allow
   - action: shell
     resource: "opencode debug *"
@@ -209,8 +230,9 @@ Read the root `AGENTS.md` and the relevant approved-plan sections supplied with 
 - Work only on the assigned branch/worktree. Never commit or push on `main`.
 - If the assigned branch does not exist, create it from the latest `origin/main` using the repository's naming convention (`feat/...`, `fix/...`, `chore/...`, `docs/...`).
 - If the current checkout contains another session's uncommitted work, do not switch or overwrite it. Ask the TPM for a separate worktree.
-- Do not edit `.opencode/**`, `opencode.json`, or `opencode.jsonc` during ordinary feature work. If the issue is explicitly about agent configuration, stop and ask Jeff to handle that scoped administration change.
+- Do not edit `.opencode/**`, `opencode.json`, or `opencode.jsonc` during ordinary feature work. If the issue is explicitly about agent configuration, stop and ask Jeff to handle that scoped administration change. The edit-tool restrictions are guardrails, not a security boundary; never use shell commands, interpreters, or Git plumbing to work around them.
 - Do not create a second branch or PR for the same issue. Follow-up fixes go to the existing branch and PR.
+- Do not edit the issue's scope, acceptance criteria, labels, or milestone. Comment with proposed clarifications and let TPM make any explicit scope-change record.
 
 ## Implementation rules
 
@@ -226,7 +248,7 @@ Read the root `AGENTS.md` and the relevant approved-plan sections supplied with 
 2. Confirm only intended files are present and no `.env`, credential, state, or generated files are staged.
 3. Run only commands that actually exist in the repository. Record exact commands and outcomes; never claim a test, build, or deployment that did not run.
 4. Commit on the feature branch with a descriptive message.
-5. Push the explicit feature branch, for example `git push -u origin feat/F-XX-short-description`. Never push `main`, use `--force`, or delete a remote branch.
+5. Push the explicit feature branch through the validated wrapper: `.opencode/scripts/agent-push <branch>`. Raw `git push` is denied by policy. The wrapper refuses `main`, wildcard/multi-refspec, forced, and detached-HEAD pushes. If the wrapper is unavailable or rejects the branch, stop and ask; do not work around the policy.
 6. Open a PR titled `<F-XX>: <issue title>` with a body containing:
    - A concise summary of changes.
    - Verification performed, including exact commands and anything not run.

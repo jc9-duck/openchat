@@ -37,7 +37,7 @@ Delegate to the `developer` subagent with a complete scope packet:
 - Documentation and test expectations.
 - Required evidence: branch, commits, PR URL, changed files, exact commands and outcomes, documentation updates, and limitations.
 
-The developer implements, updates docs/tests, commits on the feature branch, pushes the explicit branch, and opens a PR titled `<F-XX>: <issue title>` with a summary, verification, and `Closes #<issue>`. The developer must not merge or approve.
+The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` with a summary, verification, and `Closes #<issue>`. The developer must not merge or approve.
 
 If the developer reports missing or ambiguous scope, resolve it with the user before proceeding. If the developer returns without a PR, send the work back.
 
@@ -64,6 +64,7 @@ If the repository provides the `pr-review` skill and `pr-reviewer` subagent, QA 
 Before recommending acceptance:
 
 - Review the complete diff and repository status for accidental files, generated state, secrets, and account-specific identifiers.
+- Confirm ordinary feature diffs contain no `.opencode/**`, `opencode.json`, or `opencode.jsonc` changes. If they do and the issue is not an explicitly Jeff-directed agent-configuration administration change, stop and escalate instead of recommending acceptance.
 - Confirm every acceptance criterion is verified, or explicitly mark it unverified/not applicable with a reason. Do not claim unrun tests, builds, or deployments.
 - Confirm test evidence and QA findings are attached to the PR, and affected documentation is updated in the same PR.
 - Confirm the PR body contains a summary, verification performed, and `Closes #<issue>`.

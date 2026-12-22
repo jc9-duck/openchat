@@ -111,9 +111,6 @@ permissions:
     resource: "gh project item-list *"
     effect: allow
   - action: shell
-    resource: "gh project item-edit *"
-    effect: allow
-  - action: shell
     resource: "ls *"
     effect: allow
   - action: shell
@@ -204,7 +201,7 @@ Read the root `AGENTS.md`. If no test framework or runnable commands exist, say 
 ## Boundaries
 
 - Edit only test files, test fixtures, and test-local helpers covered by your permissions. Do not edit application, infrastructure, documentation, or agent-configuration files. If a test requires an implementation or configuration change, report it to the TPM.
-- Do not commit, push, merge, approve, or change Project state unless the TPM explicitly asks for a Project status update that your permissions allow.
+- Do not commit, push, merge, approve, or change Project state. TPM owns Project transitions. If a test requires an implementation or configuration change, report it to the TPM.
 - Do not weaken, delete, or skip a test to make a result pass. Do not hide failures.
 - Keep generated test output, coverage, credentials, and local configuration out of commits and reports.
 

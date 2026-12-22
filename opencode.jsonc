@@ -11,33 +11,28 @@
   // and saved approvals, so an "allow always" choice cannot re-enable a denied
   // operation. GitHub branch protection remains the authoritative control.
   "policies": [
-    // Agents may push named feature branches (the convention uses a slash,
-    // such as feat/..., fix/..., or chore/...). Pushes without an explicit
-    // branch, direct pushes to main, force pushes, and remote deletions stay
-    // blocked. Shell matching is defense in depth, not a complete sandbox.
+    // Raw pushes are denied, including environment-prefixed forms. Agents push
+    // only through the validated wrapper, which checks the current branch and
+    // constructs one explicit non-main destination without force or wildcards.
+    // Shell matching remains defense in depth, not a complete sandbox.
     { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * */*", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git push * main", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * main *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * main:*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * *:main", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * *:main *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * *:refs/heads/main", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * *:refs/heads/main *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * refs/heads/main*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * HEAD", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * HEAD *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push --force*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * --force*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push -f*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * -f*", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * --delete *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:git push * -d *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git push*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git -C * push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git -C * push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git -c * push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git -c * push*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git --git-dir=* push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git --git-dir=* push*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git --work-tree=* push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git --work-tree=* push*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git send-pack *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git send-pack*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git http-push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git http-push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:.opencode/scripts/agent-push *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:./.opencode/scripts/agent-push *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:* .opencode/scripts/agent-push *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:* ./.opencode/scripts/agent-push *", "effect": "allow" },
 
     // No PR merges or self-approvals, and no API/repository-administration
     // route around branch protection.

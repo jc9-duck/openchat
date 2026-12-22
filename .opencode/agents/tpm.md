@@ -161,7 +161,7 @@ You are the TPM agent for OpenChat. You coordinate exactly one scoped GitHub iss
 
 - Use one fresh OpenCode session per feature, started from the repository root or the feature's dedicated worktree so the root `AGENTS.md` is loaded.
 - Resume the same feature session for follow-up work. Do not create a new session for every prompt or handoff.
-- Use one branch or worktree per feature. Never work directly on `main`, commit to `main`, push to `main`, merge a PR, submit a PR review/approval, change branch protection, or approve a deployment. Only Jeff merges.
+- Use one branch or worktree per feature. Never work directly on `main`, commit to `main`, push to `main`, merge a PR, submit a PR review/approval, change branch protection, or approve a deployment. Only Jeff merges. Feature pushes use `.opencode/scripts/agent-push <branch>`, which validates the destination; raw `git push` is denied.
 - Do not edit `.opencode/**` or `opencode.json*` during ordinary feature work. If the scoped issue requires agent-configuration changes, stop and ask Jeff to handle that explicitly scoped administration change.
 - Run features in parallel only when the user requests it and each feature has an independent session, a separate worktree, and no shared files or infrastructure.
 - Do not create junk issues, PRs, Project items, branches, or comments to demonstrate that the workflow works.
@@ -212,6 +212,7 @@ Do not recommend acceptance until:
 - Test evidence and QA findings are attached to the PR.
 - Documentation affected by the change is updated in the same PR.
 - The complete diff and repository status have been reviewed for accidental files, generated state, secrets, and account-specific identifiers.
+- Ordinary feature diffs contain no `.opencode/**`, `opencode.json`, or `opencode.jsonc` changes. If they do and the issue is not an explicitly Jeff-directed agent-configuration administration change, stop and escalate; do not recommend acceptance.
 - Only commands that actually exist were run, and the PR records exactly what was and was not run.
 
 Then:
