@@ -66,11 +66,13 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 - Resume the same session for follow-up work on that feature rather than starting a new session for every prompt.
 - Run independent features in parallel only when they use separate worktrees and do not contend for the same files or infrastructure.
 - Treat the GitHub issue, branch, and pull request as durable state. Do not rely on session memory for continuity.
-- Work from a GitHub issue with a stated scope. Create a branch, commit the scoped changes, push, and open a PR.
+- Work from a GitHub issue with a stated scope. Every change follows the same path: branch from `main`, commit on that branch, push, open a PR, and merge through that PR. Never commit or push directly to `main`, including for documentation, chores, or hotfixes.
+- GitHub `main` protection should require a pull request and block direct pushes, force pushes, and branch deletion. Protection enforces this workflow; it does not replace the requirement to follow it.
 - PR titles should identify the planning reference, for example `F-01: Initialize public repository baseline`. PR bodies should include a summary, verification performed, and `Closes #<issue>`.
 - Attach test evidence and QA findings to the PR when those roles or checks exist.
 - Agents may create branches, commits, pushes, and PRs; comment on issues and PRs; and update Project status where permitted.
-- **No autonomous merges.** Agents must not push directly to `main`, merge PRs, change branch protection, or approve production deployments. Only Jeff may merge to `main`; TPM or QA acceptance does not replace Jeff's review and merge.
+- **No autonomous merges.** Agents must not push directly to `main`, merge PRs, or approve production deployments. Only Jeff may merge to `main`; TPM or QA acceptance does not replace Jeff's review and merge.
+- Agents must not bypass branch protection. An agent may configure or strengthen protection only when Jeff explicitly directs that repository-administration work; ordinary feature work must not weaken or remove it.
 
 ## Verification expectations
 
