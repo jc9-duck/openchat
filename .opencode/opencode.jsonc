@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Project-level Bedrock default for the read-only PR reviewer.
+  // Credentials come from the standard AWS credential chain; no profile,
+  // account ID, or secret is stored in this file. Change the region or the
+  // agent's provider/model value to use another supported configuration.
+  "providers": {
+    "amazon-bedrock": {
+      "settings": {
+        "region": "us-east-1"
+      }
+    }
+  }
+}
