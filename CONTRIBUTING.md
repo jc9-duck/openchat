@@ -4,7 +4,7 @@ Thanks for your interest in OpenChat. This project is a proof of concept and edu
 
 ## Current stage
 
-OpenChat is being bootstrapped. The repository has PR checks for whitespace errors, unresolved conflict markers, shell syntax, and OpenTofu formatting and validity. OpenTofu configuration exists under [`infra/`](infra/README.md), but no AWS resources have been deployed. The repository does not yet contain the application, test framework, or application CI and deployment workflows described in planned documentation. Do not assume a command or directory exists until it is present in the repository.
+OpenChat is being bootstrapped. The repository has a [web UI shell](src/web/README.md) that runs on demo data, and PR checks for repository hygiene, the web application, and OpenTofu formatting and validity. OpenTofu configuration exists under [`infra/`](infra/README.md), but no AWS resources have been deployed. The repository does not yet contain a backend or deployment workflows. Do not assume a command or directory exists until it is present in the repository.
 
 ## Start with an issue
 
@@ -34,8 +34,9 @@ Security vulnerabilities should be reported privately as described in [SECURITY.
   - `Closes #<issue-number>`.
 - Update documentation affected by the change in the same PR.
 - The `repository-checks` workflow runs `bash .github/scripts/repository-checks.sh` against the PR. Run its no-argument form locally for repository-wide conflict-marker and shell-syntax checks. It does not build, lint, typecheck, test, or validate infrastructure.
+- The `application-checks` workflow runs `npm ci`, lint, typecheck, tests, and the production build in `src/web`. Run the [same commands](src/web/README.md#commands) locally with Node.js 22 LTS.
 - The `opentofu-checks` workflow runs the [credential-free OpenTofu checks](infra/README.md#credential-free-checks) against the PR. It does not use AWS credentials and does not plan or apply.
-- Do not claim tests, builds, or deployments that were not run. The repository and OpenTofu checks are the only automated gates; other verification may still require careful file review and issue-specific evidence.
+- Do not claim tests, builds, or deployments that were not run. The repository, application, and OpenTofu checks are the only automated gates; other verification may still require careful file review and issue-specific evidence.
 - Only Jeff, the repository owner, decides when a PR merges. Agents merge only on Jeff's instruction or approval (see [AGENTS.md](AGENTS.md)). Contributors must not merge their own work, and nobody should treat automated review as a substitute for owner review.
 
 ## Quality and security expectations
