@@ -55,4 +55,8 @@ body_file=$(resolve_tmp_file "$3") || exit 2
 title=$(cat "$title_file")
 
 echo "agent-pr-edit: updating PR $pr"
-exec gh pr edit "$pr" --title "$title" --body-file "$body_file"
+# Use REST: `gh pr edit` queries deprecated Projects classic cards and can
+# fail on repositories with Projects enabled. The PR number and tmp/ files
+# are validated above; no arbitrary API path or method is exposed.
+body=$(cat "$body_file")
+exec gh api --method PATCH "repos/{owner}/{repo}/pulls/$pr" -f title="$title" -f body="$body"

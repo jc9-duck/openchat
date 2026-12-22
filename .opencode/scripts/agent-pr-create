@@ -63,6 +63,9 @@ case "$branch" in
 esac
 
 title=$(cat "$title_file")
+body=$(cat "$body_file")
 
 echo "agent-pr-create: opening PR from $branch"
-exec gh pr create --base main --head "$branch" --title "$title" --body-file "$body_file"
+# Use REST so PR creation does not depend on deprecated Projects classic
+# GraphQL fields. The branch and tmp/ files are validated above.
+exec gh api --method POST "repos/{owner}/{repo}/pulls" -f title="$title" -f head="$branch" -f base=main -f body="$body"
