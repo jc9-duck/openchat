@@ -208,9 +208,11 @@
     { "action": "tool.use", "resource": "shell:env *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:printenv*", "effect": "deny" },
 
-    // Edits outside the worktree (relative `../` form or absolute) are denied,
-    // except the approved scratch directory and the OpenCode plan directory.
-    // Reads outside stay interactive through external_directory above.
+    // Backstop for edits outside the worktree (relative `../` form or
+    // absolute): denied, except the approved scratch directory and the
+    // OpenCode plan directory. In live testing the external_directory prompt
+    // above fired first for these edits, so they are interactive in practice,
+    // as are reads outside the worktree.
     { "action": "tool.use", "resource": "edit:../*", "effect": "deny" },
     { "action": "tool.use", "resource": "edit:/*", "effect": "deny" },
     { "action": "tool.use", "resource": "edit:/tmp/openchat/*", "effect": "allow" },
