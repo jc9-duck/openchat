@@ -22,9 +22,6 @@ permissions:
   - action: glob
     resource: "*"
     effect: allow
-  - action: grep
-    resource: "*"
-    effect: allow
   # The approved plan may live outside the repository. Allow only that plan
   # directory; all other external paths remain denied.
   - action: external_directory
@@ -36,9 +33,10 @@ permissions:
   - action: skill
     resource: pr-review
     effect: allow
-  # Read-only GitHub and Git inspection only. The deny rules below block
-  # redirection, pipes, command chaining, file-output flags, and external
-  # diff/textconv helpers so an allowed command cannot be turned into a write.
+  # Read-only GitHub CLI inspection only. Arbitrary git diff/show and grep are
+  # intentionally not allowed: shell quoting can conceal write-capable Git
+  # options from text patterns, and grep's permission resource is a regex,
+  # not a file path, so it cannot enforce the .env read restrictions.
   - action: shell
     resource: "gh pr view *"
     effect: allow
@@ -52,20 +50,14 @@ permissions:
     resource: "gh repo view *"
     effect: allow
   - action: shell
-    resource: "git status *"
-    effect: allow
-  - action: shell
-    resource: "git diff --no-ext-diff --no-textconv *"
-    effect: allow
-  - action: shell
-    resource: "git show --no-ext-diff --no-textconv *"
+    resource: "git --no-optional-locks status *"
     effect: allow
   - action: shell
     resource: "git rev-parse *"
     effect: allow
-  - action: shell
-    resource: "git merge-base *"
-    effect: allow
+  # Deny shell composition, redirection, quote/backslash splitting, and
+  # cross-repository targeting. These are defense-in-depth; the allowlist
+  # above is the primary boundary.
   - action: shell
     resource: "*>*"
     effect: deny
@@ -85,16 +77,22 @@ permissions:
     resource: "*`*"
     effect: deny
   - action: shell
-    resource: "*$(*"
+    resource: "*$*"
     effect: deny
   - action: shell
-    resource: "*--output*"
+    resource: "*'"
     effect: deny
   - action: shell
-    resource: "*--ext-diff*"
+    resource: '*"*'
     effect: deny
   - action: shell
-    resource: "*--textconv*"
+    resource: "*\\*"
+    effect: deny
+  - action: shell
+    resource: "*--repo*"
+    effect: deny
+  - action: shell
+    resource: "*-R*"
     effect: deny
 ---
 
