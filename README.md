@@ -78,6 +78,24 @@ GitHub is the source of truth for current scope and status:
 
 Planning references such as `F-01` map to issues; the GitHub issue number is authoritative. Do not treat this README or `AGENTS.md` as a status board.
 
+## Development tooling
+
+Both OpenCode and Claude Code have been used during development. [`AGENTS.md`](AGENTS.md) is the shared guidance for either tool. OpenCode is optional for contributors: use OpenCode, Claude Code, another editor or agent, or no AI agent, and follow the same issue, branch, review, and verification rules.
+
+Agent-related files are split between committed project configuration and local-only files:
+
+| Path | Purpose | Shared or local |
+| --- | --- | --- |
+| `AGENTS.md` | Shared contributor and agent guidance | Committed/shared |
+| `opencode.jsonc` | OpenCode development model and permission policy | Committed/shared |
+| `.opencode/` | OpenCode agents, commands, skills, project configuration, and the retained `agent-push` script | Committed/shared |
+| `.claude/settings.local.json` | Per-developer Claude Code overrides | Local only; ignored |
+| `*.bak` files, including `opencode.jsonc.bak` | Editor or configuration backups | Local only; ignored |
+
+No credentials are stored in the committed agent configuration. Provider authentication remains in each developer's local tool configuration or standard credential chain, outside this repository. Do not add tokens, AWS credentials, account-specific identifiers, or machine-specific paths to these files.
+
+The current OpenCode workflow uses plain `git` and `gh` commands for routine work. `.opencode/scripts/agent-push` is the only retained wrapper because OpenCode denies raw `git push` and the wrapper enforces the single-feature-branch push path. The earlier commit, fetch, issue, PR, and Project-status wrappers were removed because neither the current OpenCode configuration nor its command documentation references them.
+
 ## Contributing
 
 Start with an issue and follow the [contributing guide](CONTRIBUTING.md). Work happens on isolated branches with pull requests; agents may open PRs, but nothing merges to `main` without the repository owner's instruction.

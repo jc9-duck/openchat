@@ -147,7 +147,7 @@ Permissions live in `opencode.jsonc` as one small shared policy (issue #88). The
   - `get_presigned_url` asks: it can create S3 `PUT` URLs, which permit uploads.
   - Any other or newly added `aws-mcp` tool asks. `explore` is denied all of them. Running OpenCode with `--auto` approves the tools that ask.
   - These permissions do not technically constrain Claude Code, which follows the AWS rule under "Agent safety rules" by instruction.
-- **Wrappers.** The other `.opencode/scripts/agent-*` wrappers from the earlier workflow are no longer required or allowlisted and may be removed later. Use plain `git commit` and `gh` commands. `agent-push` is the only wrapper in the routine path.
+- **Wrappers.** Use plain `git commit` and `gh` commands. `agent-push` is the only remaining wrapper; the obsolete commit, fetch, issue, PR, and Project-status wrappers from the earlier workflow have been removed because they are no longer required or allowlisted.
 - **Configuration changes.** Edits to `.opencode/**` and `opencode.json*` prompt.
 - `opencode.jsonc` also sets the development-session model (Amazon Ergo-1.0 through Bedrock where configured). This is a development-tool choice only and does not admit Ergo to OpenChat's runtime model catalog; catalog admission requires the separate license and suitability review.
 

@@ -27,6 +27,7 @@ pnpm-debug.log*
 .env.*
 !.env.example
 *.local
+.claude/settings.local.json
 .direnv/
 
 # AWS and credential material
@@ -86,6 +87,7 @@ tmp/
 temp/
 *.tmp
 *.temp
+*.bak
 
 # Local OpenTofu backend configuration (the *.example files are committed)
 backend.hcl
