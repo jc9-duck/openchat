@@ -2,7 +2,7 @@
 
 OpenChat is a public, open-source reference implementation for running a ChatGPT/Claude-style chat experience without depending on closed consumer AI products.
 
-**Status: proof of concept, repository bootstrapping.** The architecture below is planned, not deployed. A lightweight GitHub Actions workflow checks pull requests for whitespace errors, unresolved conflict markers, and shell syntax. OpenTofu configuration for remote state and an empty `dev` root exists under [`infra/`](infra/README.md), but no AWS resources have been deployed. There is no application source code or test framework yet, and there are no application build, test, or deployment pipelines.
+**Status: proof of concept, repository bootstrapping.** The architecture below is planned, not deployed. GitHub Actions workflows check pull requests for whitespace errors, unresolved conflict markers, shell syntax, and OpenTofu formatting and validity. OpenTofu configuration for remote state and an empty `dev` root exists under [`infra/`](infra/README.md), but no AWS resources have been deployed. There is no application source code or test framework yet, and there are no application build, test, or deployment pipelines.
 
 ## Vision
 
@@ -25,9 +25,9 @@ The repository is in its bootstrap phase:
 
 - The approved product and delivery plan defines the initial architecture and backlog.
 - F-01 establishes this README, community files, repository guidance, and baseline ignore rules.
-- F-05 adds a lightweight repository PR workflow. Application and infrastructure CI/CD gates are delivered by later issues.
+- F-05 adds a lightweight repository PR workflow and, in Phase 3, credential-free OpenTofu `fmt` and `validate` checks. Application gates and deployment pipelines are delivered by later issues.
 - F-03 adds the OpenTofu state bootstrap and `dev` root; see the [OpenTofu runbook](infra/README.md) for the manual steps and credential-free checks. Nothing has been deployed.
-- The only real automated check is `bash .github/scripts/repository-checks.sh`. It is not a build, test, or deployment command; do not infer additional commands from the planned architecture.
+- The automated PR checks are `bash .github/scripts/repository-checks.sh` and the OpenTofu checks in the [runbook](infra/README.md#credential-free-checks). None is an application build, test, or deployment command; do not infer additional commands from the planned architecture.
 
 ## Planned architecture
 
