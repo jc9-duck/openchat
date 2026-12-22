@@ -2,7 +2,7 @@
 
 OpenChat is a public, open-source reference implementation for running a ChatGPT/Claude-style chat experience without depending on closed consumer AI products.
 
-**Status: proof of concept, repository bootstrapping.** The architecture below is planned, not deployed. There is no application source code, infrastructure code, test framework, or CI/CD pipeline in the repository yet. Those capabilities will be introduced through scoped GitHub issues.
+**Status: proof of concept, repository bootstrapping.** The architecture below is planned, not deployed. A lightweight GitHub Actions workflow checks pull requests for whitespace errors, unresolved conflict markers, and shell syntax. There is no application source code, infrastructure code, or test framework yet, and there are no application build, test, or deployment pipelines.
 
 ## Vision
 
@@ -25,8 +25,8 @@ The repository is in its bootstrap phase:
 
 - The approved product and delivery plan defines the initial architecture and backlog.
 - F-01 establishes this README, community files, repository guidance, and baseline ignore rules.
-- Application, infrastructure, CI/CD, and reusable agent configuration are delivered by later issues.
-- No build, test, or deployment commands exist yet. Do not infer commands from the planned architecture; use the documentation added alongside each toolchain.
+- F-05 adds a lightweight repository PR workflow. Application and infrastructure CI/CD gates are delivered by later issues.
+- The only real automated check is `bash .github/scripts/repository-checks.sh`. It is not a build, test, or deployment command; do not infer additional commands from the planned architecture.
 
 ## Planned architecture
 

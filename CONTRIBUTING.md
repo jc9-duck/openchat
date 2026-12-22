@@ -4,7 +4,7 @@ Thanks for your interest in OpenChat. This project is a proof of concept and edu
 
 ## Current stage
 
-OpenChat is being bootstrapped. The repository may not yet contain the application, infrastructure, test framework, or CI/CD workflows described in planned documentation. Do not assume a command or directory exists until it is present in the repository.
+OpenChat is being bootstrapped. The repository has a lightweight PR check for whitespace errors, unresolved conflict markers, and shell syntax. It does not yet contain the application, infrastructure, test framework, or application/infrastructure CI workflows described in planned documentation. Do not assume a command or directory exists until it is present in the repository.
 
 ## Start with an issue
 
@@ -33,7 +33,8 @@ Security vulnerabilities should be reported privately as described in [SECURITY.
   - Test or QA evidence when available.
   - `Closes #<issue-number>`.
 - Update documentation affected by the change in the same PR.
-- Do not claim tests, builds, or deployments that were not run. During bootstrap, careful file review may be the only available verification.
+- The `repository-checks` workflow runs `bash .github/scripts/repository-checks.sh` against the PR. Run its no-argument form locally for repository-wide conflict-marker and shell-syntax checks. It does not build, lint, typecheck, test, or validate infrastructure.
+- Do not claim tests, builds, or deployments that were not run. The lightweight repository check is the only automated gate; other verification may still require careful file review and issue-specific evidence.
 - Only Jeff, the repository owner, merges PRs. Agents and contributors must not merge their own work or treat automated review as a substitute for owner review.
 
 ## Quality and security expectations
