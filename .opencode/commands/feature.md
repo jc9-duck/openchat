@@ -22,10 +22,10 @@ This command runs in the current session. That session must be the one fresh Ope
 
 - Confirm the repository from `gh repo view --json nameWithOwner`; do not assume another repository.
 - Fetch `origin`. Create one branch from the latest `origin/main`, using `feat/F-XX-short-description`, `fix/...`, `chore/...`, or `docs/...` as appropriate. If there is no planning reference, use `feat/<issue-number>-short-description`.
-- If the current checkout is clean and safe to switch, use the branch there. If it contains another session's uncommitted work or is serving another feature, create a separate worktree such as `../openchat-worktrees/<issue>-<slug>` and work from that worktree root.
+- Always create or reuse the feature's dedicated worktree; never implement in the primary checkout. If the current checkout is already this feature's dedicated worktree, reuse it. Otherwise create `../openchat-worktrees/<issue>-<slug>` with `git worktree add <path> -b <branch> origin/main` (or reuse the existing worktree for this branch) and run all work from that worktree root. Do not switch the primary checkout to the feature branch.
 - Do not start another feature in this session. Parallel features require separate user-requested sessions and worktrees with no shared files or infrastructure.
 - Move the issue's Project item to `In progress` when it is currently in `Backlog` or `Ready` and Project tooling is available. Resolve the Project, field, and option IDs from `gh project view`, `gh project field-list`, and `gh project item-list`; do not hardcode stale IDs.
-- Keep the issue, branch, and PR as the durable record. On follow-up, resume this same session and reconstruct state from those artifacts rather than relying on memory.
+- Keep the issue, branch, worktree, and PR as the durable record. On follow-up, resume this same session and worktree and reconstruct state from those artifacts rather than relying on memory.
 
 ## 3. Coordinate implementation
 
@@ -37,7 +37,7 @@ Delegate to the `developer` subagent with a complete scope packet:
 - Documentation and test expectations.
 - Required evidence: branch, commits, PR URL, changed files, exact commands and outcomes, documentation updates, and limitations.
 
-The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` using `gh pr create --body-file <file>` with a summary, verification, and `Closes #<issue>`. The developer must not merge or approve.
+The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` using `gh pr create --body-file <file>` with a summary, verification, and `Closes #<issue>`. The developer must not merge autonomously or approve; a merge requires the HITL rule.
 
 If the developer reports missing or ambiguous scope, resolve it with the user before proceeding. If the developer returns without a PR, send the work back.
 
@@ -78,9 +78,9 @@ Then:
    - Test evidence summary.
    - QA findings and their resolution status.
    - Residual risks and anything not verified.
-   - `TPM recommends Jeff review. Only Jeff may merge.`
-3. Return the PR URL, exact verification performed, residual risks, and the explicit next step: Jeff reviews and merges. Do not merge, approve, or bypass protection.
+   - `TPM recommends Jeff review. Merge only under the AGENTS.md HITL rule; otherwise only Jeff merges.`
+3. Return the PR URL, exact verification performed, residual risks, and the default next step: Jeff reviews. If Jeff's current prompt explicitly names this PR for merge, or Jeff approves that specific merge through the interactive permission prompt, the TPM may verify readiness and run `gh pr merge <pr>`. Never use `--admin`, `--auto`, a saved/standing approval, an MCP merge tool, or an inferred instruction.
 
 ## 7. Follow-up work
 
-For later prompts on the same feature, resume this same session. Read the issue, branch, PR, comments, and checks first, continue the existing handoff, and keep all new evidence on the same PR. Start a fresh session only for a different feature.
+For later prompts on the same feature, resume this same session and worktree. Read the issue, branch, worktree, PR, comments, and checks first, continue the existing handoff, and keep all new evidence on the same PR. Start a fresh session and worktree only for a different feature.

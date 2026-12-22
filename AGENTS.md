@@ -76,6 +76,7 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
   - Jeff approves that specific merge through an interactive HITL permission prompt; or
   - Jeff's current prompt explicitly instructs the agent to merge that specific PR.
   Authorization is per-PR and per-action, never standing or inferred from a previous instruction. A general statement, passing checks, or TPM/QA acceptance is not merge authorization. Verify the PR is ready before merging. Without one of these explicit signals, leave the merge to Jeff.
+  - `gh pr merge` is an interactive `ask` permission, not an allow. `Allow once` is the only valid HITL response; `Allow always` creates standing authorization and is not permitted. Remove any saved `gh pr merge` approval before relying on the prompt. MCP merge tools remain hard-denied, so the only merge path is `gh pr merge <pr>`. HITL approval never authorizes `--admin`, `--auto`, branch-protection bypasses, or direct-main pushes.
 - Agents must not bypass branch protection. An agent may configure or strengthen protection only when Jeff explicitly directs that repository-administration work; ordinary feature work must not weaken or remove it.
 
 ## Delivery agents and OpenCode workflow

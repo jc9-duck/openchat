@@ -7,6 +7,14 @@
   // suitability review described in the approved plan.
   "model": "amazon-bedrock/us.amazon.ergo-1.0",
 
+  // PR merges are never pre-allowed. The policy below lifts the default
+  // GitHub CLI deny only so this interactive `ask` rule can run. `Allow once`
+  // is the only valid HITL response; `Allow always` would create standing
+  // authorization and is not permitted. MCP merge tools remain hard-denied.
+  "permissions": [
+    { "action": "shell", "resource": "gh pr merge *", "effect": "ask" }
+  ],
+
   // Hard delivery guardrails. Policies are evaluated after agent permissions
   // and saved approvals, so an "allow always" choice cannot re-enable a denied
   // operation. Git and GitHub CLI are default-denied, then only the commands
@@ -71,10 +79,13 @@
     { "action": "tool.use", "resource": "shell:*git config --global *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git config --system *", "effect": "deny" },
 
-    // GitHub CLI reads and delivery writes. Commands not listed here,
-    // including gh api, gh pr merge, gh pr review, gh repo edit/delete/sync,
-    // gh secret, gh variable, gh workflow, gh ruleset, gh alias, gh extension,
-    // and gh auth token/login, remain hard-denied regardless of flag order.
+    // GitHub CLI reads and delivery writes. Commands not listed here remain
+    // hard-denied regardless of flag order. `gh pr merge` is lifted only to
+    // the interactive `ask` rule above; it is not an allow, and MCP merge
+    // tools remain denied. Never save an "Allow always" merge approval.
+    { "action": "tool.use", "resource": "shell:gh pr merge *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:gh pr merge *--admin*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh pr merge *--auto*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:gh auth status", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh repo view *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh issue view *", "effect": "allow" },
@@ -101,13 +112,38 @@
     { "action": "tool.use", "resource": "shell:gh project item-add *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh project item-edit *", "effect": "allow" },
 
-    // Equivalent GitHub MCP paths, when that server is connected.
+    // Redirection, pipelines, command substitution, and tee can bypass the
+    // edit/read-only boundaries even when the underlying command is allowed.
+    // They are not needed by the delivery workflow.
+    { "action": "tool.use", "resource": "shell:*>*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*<*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*|*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*`*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*$(*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:tee *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* tee *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git *--exec*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git *--no-verify*", "effect": "deny" },
+
+    // Equivalent GitHub MCP paths, when that server is connected. TPM uses
+    // the role-restricted gh CLI path for issue/Project mutations.
     { "action": "tool.use", "resource": "github_merge_pull_request:*", "effect": "deny" },
     { "action": "tool.use", "resource": "github_pull_request_review_write:*", "effect": "deny" },
     { "action": "tool.use", "resource": "github_create_pull_request_review:*", "effect": "deny" },
     { "action": "tool.use", "resource": "github_push_files:*", "effect": "deny" },
     { "action": "tool.use", "resource": "github_create_or_update_file:*", "effect": "deny" },
     { "action": "tool.use", "resource": "github_delete_file:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_issue_write:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_create_issue:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_update_issue:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_update_issue_status:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_projects_write:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_sub_issue_write:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_label_write:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_actions_run_trigger:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_create_repository:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_delete_repository:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "github_fork_repository:*", "effect": "deny" },
     { "action": "tool.use", "resource": "github_*branch_protection*:*", "effect": "deny" }
   ]
 }
