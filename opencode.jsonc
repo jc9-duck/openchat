@@ -22,12 +22,18 @@
     { "action": "shell", "resource": "*", "effect": "ask" },
 
     // Anything outside the active worktree is interactive, except the
-    // approved scratch and planning-artifact directories.
+    // approved scratch, planning-artifact, and sibling-worktree directories.
     { "action": "external_directory", "resource": "*", "effect": "ask" },
     { "action": "external_directory", "resource": "/tmp/openchat/*", "effect": "allow" },
     { "action": "external_directory", "resource": "/private/tmp/openchat/*", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.opencode/plan", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.opencode/plan/*", "effect": "allow" },
+    // Sibling feature worktrees, for inspection and management (issue #108).
+    // Absolute and machine-specific: they are not under the home directory.
+    // Caution: this also lets allowlisted shell commands, including writes,
+    // run there without a prompt via `workdir`. See AGENTS.md.
+    { "action": "external_directory", "resource": "/Volumes/T7/DEV/openchat-worktrees", "effect": "allow" },
+    { "action": "external_directory", "resource": "/Volumes/T7/DEV/openchat-worktrees/*", "effect": "allow" },
 
     // The permission and agent configuration itself changes only through an
     // explicit, Jeff-directed administration change, so edits prompt.
