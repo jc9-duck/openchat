@@ -7,12 +7,140 @@
   // suitability review described in the approved plan.
   "model": "amazon-bedrock/us.amazon.ergo-1.0",
 
-  // PR merges are never pre-allowed. The policy below lifts the default
-  // GitHub CLI deny only so this interactive `ask` rule can run. `Allow once`
-  // is the only valid HITL response. `experimental.permission.save` is denied
-  // below, so `Allow always` is unavailable and saved approvals are ignored.
-  // MCP merge tools remain hard-denied.
+  // Permissions are ordered; the last matching rule wins. They refine the
+  // default-allow base policy for the primary session and all agents. The
+  // hard guardrails in `policies` below are evaluated afterwards and cannot
+  // be lifted by these rules or by saved approvals.
   "permissions": [
+    // Read-only inspection inside the active project worktree. The base
+    // policy's .env protections are restated after the broad allow so they
+    // remain effective.
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+
+    // Glob and grep are read-only. Their search paths are checked against
+    // external_directory before these allow rules apply.
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+
+    // Edit/write/patch are allowed inside the active project worktree. The
+    // edit policies below hard-deny absolute external targets, so an
+    // approved external-directory prompt cannot write outside the project.
+    { "action": "edit", "resource": "*", "effect": "allow" },
+
+    // Access outside the active Location and its project worktree is
+    // interactive. This covers read, edit, write, patch, glob, grep, and the
+    // shell working directory/cd targets. Writes are additionally denied by
+    // the absolute-path edit policies below.
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+
+    // Shell is interactive by default. Only the explicit read-only and
+    // delivery command allowlist below runs without a prompt.
+    { "action": "shell", "resource": "*", "effect": "ask" },
+
+    // Safe read-only shell inspection. These commands do not write files in
+    // their ordinary forms; dangerous find/rg/wc/file options are hard-denied
+    // in policies below. Shell text matching is not a complete sandbox.
+    { "action": "shell", "resource": "pwd *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "find *", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "file *", "effect": "allow" },
+    { "action": "shell", "resource": "stat *", "effect": "allow" },
+    { "action": "shell", "resource": "which *", "effect": "allow" },
+
+    // Read-only Git inspection and ordinary project-local workflow. Raw
+    // pushes, global/system config, credential/helper manipulation, and
+    // commands not listed here remain denied or interactive.
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch *", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+    { "action": "shell", "resource": "git remote -v", "effect": "allow" },
+    { "action": "shell", "resource": "git remote get-url *", "effect": "allow" },
+    { "action": "shell", "resource": "git fetch *", "effect": "allow" },
+    { "action": "shell", "resource": "git pull *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-remote *", "effect": "allow" },
+    { "action": "shell", "resource": "git switch *", "effect": "allow" },
+    { "action": "shell", "resource": "git worktree *", "effect": "allow" },
+    { "action": "shell", "resource": "git add *", "effect": "allow" },
+    { "action": "shell", "resource": "git commit *", "effect": "allow" },
+    { "action": "shell", "resource": "git merge *", "effect": "allow" },
+    { "action": "shell", "resource": "git revert *", "effect": "allow" },
+    { "action": "shell", "resource": "git restore *", "effect": "allow" },
+    { "action": "shell", "resource": "git stash *", "effect": "allow" },
+    { "action": "shell", "resource": "git rebase *", "effect": "allow" },
+    { "action": "shell", "resource": "git cherry-pick *", "effect": "allow" },
+    { "action": "shell", "resource": "git rm *", "effect": "allow" },
+    { "action": "shell", "resource": "git mv *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff-tree *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff-index *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff-files *", "effect": "allow" },
+    { "action": "shell", "resource": "git merge-base *", "effect": "allow" },
+    { "action": "shell", "resource": "git name-rev *", "effect": "allow" },
+    { "action": "shell", "resource": "git describe *", "effect": "allow" },
+    { "action": "shell", "resource": "git shortlog *", "effect": "allow" },
+    { "action": "shell", "resource": "git tag *", "effect": "allow" },
+    { "action": "shell", "resource": "git blame *", "effect": "allow" },
+    { "action": "shell", "resource": "git grep *", "effect": "allow" },
+    { "action": "shell", "resource": "git reflog *", "effect": "allow" },
+    { "action": "shell", "resource": "git check-ref-format *", "effect": "allow" },
+    { "action": "shell", "resource": "git check-ignore *", "effect": "allow" },
+    { "action": "shell", "resource": "git config --local user.*", "effect": "allow" },
+    { "action": "shell", "resource": "git config --local --get *", "effect": "allow" },
+    { "action": "shell", "resource": "git config --local --list *", "effect": "allow" },
+    { "action": "shell", "resource": "git config user.*", "effect": "allow" },
+    { "action": "shell", "resource": "git config --get *", "effect": "allow" },
+    { "action": "shell", "resource": "git config --list *", "effect": "allow" },
+
+    // Feature pushes use the validated wrapper, which requires one explicit
+    // non-main branch and rejects force, wildcard, and multi-refspec forms.
+    { "action": "shell", "resource": ".opencode/scripts/agent-push *", "effect": "allow" },
+    { "action": "shell", "resource": "./.opencode/scripts/agent-push *", "effect": "allow" },
+
+    // GitHub CLI reads and delivery writes. `gh pr merge` is deliberately
+    // absent from this allowlist and remains an interactive ask below.
+    { "action": "shell", "resource": "gh auth status", "effect": "allow" },
+    { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue status *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue create *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue comment *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue edit *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue close *", "effect": "allow" },
+    { "action": "shell", "resource": "gh issue reopen *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr checks *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr status *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr create *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr edit *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr comment *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr ready *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project field-list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project item-list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project item-add *", "effect": "allow" },
+    { "action": "shell", "resource": "gh project item-edit *", "effect": "allow" },
+
+    // PR merges are never pre-allowed. The policy below lifts the default
+    // GitHub CLI deny only so this interactive `ask` rule can run. `Allow
+    // once` is the only valid HITL response. `experimental.permission.save`
+    // is denied below, so `Allow always` is unavailable and saved approvals
+    // are ignored. MCP merge tools remain hard-denied.
     { "action": "shell", "resource": "gh pr merge *", "effect": "ask" }
   ],
 
@@ -33,6 +161,48 @@
     { "action": "tool.use", "resource": "shell:*git *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*gh *", "effect": "deny" },
 
+    // The broad Git/GitHub deny above also matches read-only commands whose
+    // arguments happen to contain "git" or "gh". Lift that false positive for
+    // the read-only allowlist. The path-confinement denials below still apply
+    // to these commands, and commands that are not allowlisted remain
+    // interactive or denied.
+    { "action": "tool.use", "resource": "shell:pwd *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:ls *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:cat *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:head *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:tail *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:find *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:grep *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:rg *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:wc *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:file *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:stat *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:which *", "effect": "allow" },
+
+    // Project-path confinement for shell resources. These deny obvious
+    // absolute, home-relative, parent-traversal, and variable-expanded path
+    // arguments for every command. The Git/GitHub allowlists below
+    // intentionally follow and re-allow their own guarded operations (for
+    // example `git worktree add` outside the checkout); all other commands,
+    // including the read-only allowlist, stay project-local. Shell text
+    // matching is best-effort; quoting, escaping, and indirection can bypass
+    // it, so this is a guardrail rather than a sandbox.
+    { "action": "tool.use", "resource": "shell:* /*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*\"/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*'/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*=/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* ~*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*../*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*/..", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* ..", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* .. *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*$HOME*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*${*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*$PWD*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*$TMPDIR*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*$OLDPWD*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*$*/*", "effect": "deny" },
+
     // Read-only Git inspection and feature-branch work.
     { "action": "tool.use", "resource": "shell:git status *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git branch *", "effect": "allow" },
@@ -49,6 +219,12 @@
     { "action": "tool.use", "resource": "shell:git commit *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git merge *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git revert *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git restore *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git stash *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git rebase *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git cherry-pick *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git rm *", "effect": "allow" },
+    { "action": "tool.use", "resource": "shell:git mv *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git diff *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git log *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git show *", "effect": "allow" },
@@ -72,17 +248,44 @@
     { "action": "tool.use", "resource": "shell:git config --get *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git config --list *", "effect": "allow" },
 
-    // Even allowed Git commands may not write through --output or invoke
-    // external diff/textconv helpers.
+    // Even allowed Git commands may not write through --output, invoke
+    // external diff/textconv/exec helpers, set hooks/credentials, or use an
+    // upload/receive pack command.
     { "action": "tool.use", "resource": "shell:*git *--output*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git *--ext-diff*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git *--textconv*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git *--exec*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git rebase *-x*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git *--upload-pack*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git *--receive-pack*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git config *alias*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git config *core.sshCommand*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git config *core.hooksPath*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git config *credential.*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git config --global *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git config --system *", "effect": "deny" },
+
+    // Read-only shell commands must stay read-only. These guards block the
+    // well-known execution and file-writing options of the allowed tools.
+    // They are literal-text guardrails: quote/escape-split variants can evade
+    // them, so they do not make find/rg a sandbox.
+    { "action": "tool.use", "resource": "shell:*find *-exec*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*find *-ok*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*find *-delete*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*find *-fprint*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*find *-fls*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*find *-files0-from*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*rg *--pre*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*rg *--hostname-bin*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*wc *--files0-from*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*file *-C*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*file *--compile*", "effect": "deny" },
+
+    // Edits outside the active project worktree are hard-denied even if an
+    // external-directory prompt is approved. Internal edit resources are
+    // Location-relative; external resources are canonical absolute paths.
+    { "action": "tool.use", "resource": "edit:/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:?:/*", "effect": "deny" },
 
     // GitHub CLI reads and delivery writes. Commands not listed here remain
     // hard-denied regardless of flag order. `gh pr merge` is lifted only to
@@ -117,9 +320,15 @@
     { "action": "tool.use", "resource": "shell:gh project item-add *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:gh project item-edit *", "effect": "allow" },
 
-    // Redirection, pipelines, command substitution, and tee can bypass the
-    // edit/read-only boundaries even when the underlying command is allowed.
-    // They are not needed by the delivery workflow.
+    // Redirection, command substitution, and tee can bypass the edit/read-only
+    // boundaries even when the underlying command is allowed. They are denied.
+    // The scanner evaluates each simple command in a pipeline or compound
+    // list separately: a pipeline is permitted only when every segment is
+    // itself allowed (for example `git status --short | cat`), while an
+    // unlisted segment remains interactive and a denied segment fails the
+    // whole command. Literal pipe, redirection, and substitution characters
+    // in a command resource are still denied below. Shell text matching is a
+    // guardrail, not a complete sandbox.
     { "action": "tool.use", "resource": "shell:*>*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*<*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*|*", "effect": "deny" },
@@ -127,7 +336,6 @@
     { "action": "tool.use", "resource": "shell:*$(*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:tee *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:* tee *", "effect": "deny" },
-    { "action": "tool.use", "resource": "shell:*git *--exec*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*git *--no-verify*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git commit -n*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git commit -?n*", "effect": "deny" },

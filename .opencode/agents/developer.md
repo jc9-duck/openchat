@@ -17,6 +17,174 @@ permissions:
   - action: shell
     resource: "*"
     effect: ask
+  # Routine project-scoped read-only inspection. Dangerous options remain
+  # hard-denied by root policy.
+  - action: shell
+    resource: "pwd *"
+    effect: allow
+  - action: shell
+    resource: "ls *"
+    effect: allow
+  - action: shell
+    resource: "cat *"
+    effect: allow
+  - action: shell
+    resource: "head *"
+    effect: allow
+  - action: shell
+    resource: "tail *"
+    effect: allow
+  - action: shell
+    resource: "find *"
+    effect: allow
+  - action: shell
+    resource: "grep *"
+    effect: allow
+  - action: shell
+    resource: "rg *"
+    effect: allow
+  - action: shell
+    resource: "wc *"
+    effect: allow
+  - action: shell
+    resource: "file *"
+    effect: allow
+  - action: shell
+    resource: "stat *"
+    effect: allow
+  - action: shell
+    resource: "which *"
+    effect: allow
+  # Routine project-local Git operations for implementation work.
+  - action: shell
+    resource: "git status *"
+    effect: allow
+  - action: shell
+    resource: "git branch *"
+    effect: allow
+  - action: shell
+    resource: "git rev-parse *"
+    effect: allow
+  - action: shell
+    resource: "git remote -v"
+    effect: allow
+  - action: shell
+    resource: "git remote get-url *"
+    effect: allow
+  - action: shell
+    resource: "git fetch *"
+    effect: allow
+  - action: shell
+    resource: "git pull *"
+    effect: allow
+  - action: shell
+    resource: "git ls-files *"
+    effect: allow
+  - action: shell
+    resource: "git ls-remote *"
+    effect: allow
+  - action: shell
+    resource: "git switch *"
+    effect: allow
+  - action: shell
+    resource: "git worktree *"
+    effect: allow
+  - action: shell
+    resource: "git add *"
+    effect: allow
+  - action: shell
+    resource: "git commit *"
+    effect: allow
+  - action: shell
+    resource: "git merge *"
+    effect: allow
+  - action: shell
+    resource: "git revert *"
+    effect: allow
+  - action: shell
+    resource: "git restore *"
+    effect: allow
+  - action: shell
+    resource: "git stash *"
+    effect: allow
+  - action: shell
+    resource: "git rebase *"
+    effect: allow
+  - action: shell
+    resource: "git cherry-pick *"
+    effect: allow
+  - action: shell
+    resource: "git rm *"
+    effect: allow
+  - action: shell
+    resource: "git mv *"
+    effect: allow
+  - action: shell
+    resource: "git diff *"
+    effect: allow
+  - action: shell
+    resource: "git log *"
+    effect: allow
+  - action: shell
+    resource: "git show *"
+    effect: allow
+  - action: shell
+    resource: "git diff-tree *"
+    effect: allow
+  - action: shell
+    resource: "git diff-index *"
+    effect: allow
+  - action: shell
+    resource: "git diff-files *"
+    effect: allow
+  - action: shell
+    resource: "git merge-base *"
+    effect: allow
+  - action: shell
+    resource: "git name-rev *"
+    effect: allow
+  - action: shell
+    resource: "git describe *"
+    effect: allow
+  - action: shell
+    resource: "git shortlog *"
+    effect: allow
+  - action: shell
+    resource: "git tag *"
+    effect: allow
+  - action: shell
+    resource: "git blame *"
+    effect: allow
+  - action: shell
+    resource: "git grep *"
+    effect: allow
+  - action: shell
+    resource: "git reflog *"
+    effect: allow
+  - action: shell
+    resource: "git check-ref-format *"
+    effect: allow
+  - action: shell
+    resource: "git check-ignore *"
+    effect: allow
+  - action: shell
+    resource: "git config --local user.*"
+    effect: allow
+  - action: shell
+    resource: "git config --local --get *"
+    effect: allow
+  - action: shell
+    resource: "git config --local --list *"
+    effect: allow
+  - action: shell
+    resource: "git config user.*"
+    effect: allow
+  - action: shell
+    resource: "git config --get *"
+    effect: allow
+  - action: shell
+    resource: "git config --list *"
+    effect: allow
   - action: shell
     resource: "git status *"
     effect: allow
@@ -134,6 +302,10 @@ permissions:
   - action: shell
     resource: "opencode --version"
     effect: allow
+  # Merges remain per-PR interactive HITL. Never pre-allow gh pr merge.
+  - action: shell
+    resource: "gh pr merge *"
+    effect: ask
   - action: subagent
     resource: "*"
     effect: deny

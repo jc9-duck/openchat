@@ -11,6 +11,258 @@ permissions:
   - action: shell
     resource: "*"
     effect: ask
+  # Routine project-scoped read-only inspection. Mirrors the root
+  # allowlist so the TPM primary mode has the same prompt behavior as
+  # other primary modes. Dangerous options remain denied by root policy.
+  - action: shell
+    resource: "pwd *"
+    effect: allow
+  - action: shell
+    resource: "ls *"
+    effect: allow
+  - action: shell
+    resource: "cat *"
+    effect: allow
+  - action: shell
+    resource: "head *"
+    effect: allow
+  - action: shell
+    resource: "tail *"
+    effect: allow
+  - action: shell
+    resource: "find *"
+    effect: allow
+  - action: shell
+    resource: "grep *"
+    effect: allow
+  - action: shell
+    resource: "rg *"
+    effect: allow
+  - action: shell
+    resource: "wc *"
+    effect: allow
+  - action: shell
+    resource: "file *"
+    effect: allow
+  - action: shell
+    resource: "stat *"
+    effect: allow
+  - action: shell
+    resource: "which *"
+    effect: allow
+  # Routine project-local Git inspection and workflow. The TPM still does
+  # not edit implementation files; edit-tool access remains limited to tmp.
+  - action: shell
+    resource: "git status *"
+    effect: allow
+  - action: shell
+    resource: "git branch *"
+    effect: allow
+  - action: shell
+    resource: "git rev-parse *"
+    effect: allow
+  - action: shell
+    resource: "git remote -v"
+    effect: allow
+  - action: shell
+    resource: "git remote get-url *"
+    effect: allow
+  - action: shell
+    resource: "git fetch *"
+    effect: allow
+  - action: shell
+    resource: "git pull *"
+    effect: allow
+  - action: shell
+    resource: "git ls-files *"
+    effect: allow
+  - action: shell
+    resource: "git ls-remote *"
+    effect: allow
+  - action: shell
+    resource: "git switch *"
+    effect: allow
+  - action: shell
+    resource: "git worktree *"
+    effect: allow
+  - action: shell
+    resource: "git add *"
+    effect: allow
+  - action: shell
+    resource: "git commit *"
+    effect: allow
+  - action: shell
+    resource: "git merge *"
+    effect: allow
+  - action: shell
+    resource: "git revert *"
+    effect: allow
+  - action: shell
+    resource: "git restore *"
+    effect: allow
+  - action: shell
+    resource: "git stash *"
+    effect: allow
+  - action: shell
+    resource: "git rebase *"
+    effect: allow
+  - action: shell
+    resource: "git cherry-pick *"
+    effect: allow
+  - action: shell
+    resource: "git rm *"
+    effect: allow
+  - action: shell
+    resource: "git mv *"
+    effect: allow
+  - action: shell
+    resource: "git diff *"
+    effect: allow
+  - action: shell
+    resource: "git log *"
+    effect: allow
+  - action: shell
+    resource: "git show *"
+    effect: allow
+  - action: shell
+    resource: "git diff-tree *"
+    effect: allow
+  - action: shell
+    resource: "git diff-index *"
+    effect: allow
+  - action: shell
+    resource: "git diff-files *"
+    effect: allow
+  - action: shell
+    resource: "git merge-base *"
+    effect: allow
+  - action: shell
+    resource: "git name-rev *"
+    effect: allow
+  - action: shell
+    resource: "git describe *"
+    effect: allow
+  - action: shell
+    resource: "git shortlog *"
+    effect: allow
+  - action: shell
+    resource: "git tag *"
+    effect: allow
+  - action: shell
+    resource: "git blame *"
+    effect: allow
+  - action: shell
+    resource: "git grep *"
+    effect: allow
+  - action: shell
+    resource: "git reflog *"
+    effect: allow
+  - action: shell
+    resource: "git check-ref-format *"
+    effect: allow
+  - action: shell
+    resource: "git check-ignore *"
+    effect: allow
+  - action: shell
+    resource: "git config --local user.*"
+    effect: allow
+  - action: shell
+    resource: "git config --local --get *"
+    effect: allow
+  - action: shell
+    resource: "git config --local --list *"
+    effect: allow
+  - action: shell
+    resource: "git config user.*"
+    effect: allow
+  - action: shell
+    resource: "git config --get *"
+    effect: allow
+  - action: shell
+    resource: "git config --list *"
+    effect: allow
+  - action: shell
+    resource: ".opencode/scripts/agent-push *"
+    effect: allow
+  - action: shell
+    resource: "./.opencode/scripts/agent-push *"
+    effect: allow
+  # Routine GitHub CLI reads and delivery writes.
+  - action: shell
+    resource: "gh auth status"
+    effect: allow
+  - action: shell
+    resource: "gh repo view *"
+    effect: allow
+  - action: shell
+    resource: "gh issue view *"
+    effect: allow
+  - action: shell
+    resource: "gh issue list *"
+    effect: allow
+  - action: shell
+    resource: "gh issue status *"
+    effect: allow
+  - action: shell
+    resource: "gh issue create *"
+    effect: allow
+  - action: shell
+    resource: "gh issue comment *"
+    effect: allow
+  - action: shell
+    resource: "gh issue edit *"
+    effect: allow
+  - action: shell
+    resource: "gh issue close *"
+    effect: allow
+  - action: shell
+    resource: "gh issue reopen *"
+    effect: allow
+  - action: shell
+    resource: "gh pr view *"
+    effect: allow
+  - action: shell
+    resource: "gh pr list *"
+    effect: allow
+  - action: shell
+    resource: "gh pr diff *"
+    effect: allow
+  - action: shell
+    resource: "gh pr checks *"
+    effect: allow
+  - action: shell
+    resource: "gh pr status *"
+    effect: allow
+  - action: shell
+    resource: "gh pr create *"
+    effect: allow
+  - action: shell
+    resource: "gh pr edit *"
+    effect: allow
+  - action: shell
+    resource: "gh pr comment *"
+    effect: allow
+  - action: shell
+    resource: "gh pr ready *"
+    effect: allow
+  - action: shell
+    resource: "gh project view *"
+    effect: allow
+  - action: shell
+    resource: "gh project list *"
+    effect: allow
+  - action: shell
+    resource: "gh project field-list *"
+    effect: allow
+  - action: shell
+    resource: "gh project item-list *"
+    effect: allow
+  - action: shell
+    resource: "gh project item-add *"
+    effect: allow
+  - action: shell
+    resource: "gh project item-edit *"
+    effect: allow
   - action: shell
     resource: "git status *"
     effect: allow
@@ -122,6 +374,10 @@ permissions:
   - action: shell
     resource: "opencode --version"
     effect: allow
+  # Merges remain per-PR interactive HITL. Never pre-allow gh pr merge.
+  - action: shell
+    resource: "gh pr merge *"
+    effect: ask
   - action: subagent
     resource: "*"
     effect: deny
