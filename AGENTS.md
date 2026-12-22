@@ -12,7 +12,7 @@ Stable guidance for coding-agent sessions working in OpenChat, whether they use 
   - OpenTofu 1.10 or later (F-03), credential-free: `tofu fmt -check -recursive infra`, and `tofu -chdir=<dir> init -backend=false` followed by `tofu -chdir=<dir> validate` for `infra/bootstrap` and `infra/dev`. The `opentofu-checks` workflow (F-05 Phase 3) runs them on pull requests to `main`.
 - Do not install a toolchain or add workflows unless the scoped issue explicitly requires it. Do not install anything globally.
 - Add real commands to this file only after the corresponding toolchain exists, and identify the issue that introduced it.
-- There are no deployment commands. Verify only with what exists, and report honestly what was and was not run.
+- The only deployment command is `bash infra/deploy.sh` (F-12). The repository owner runs it; agents do not (see Agent safety rules). Verify only with what exists, and report honestly what was and was not run.
 
 ## Project purpose
 
