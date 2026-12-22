@@ -73,7 +73,7 @@ permissions:
     resource: "*$*"
     effect: deny
   - action: shell
-    resource: "*'"
+    resource: '*''*'
     effect: deny
   - action: shell
     resource: '*"*'
@@ -95,6 +95,12 @@ permissions:
     effect: deny
   - action: shell
     resource: "gh repo view */*"
+    effect: deny
+  # GitHub cross-repository selectors require an OWNER/REPO path. Denying
+  # slashes blocks literal and glob-expanded cross-repository selectors while
+  # leaving the current-repository commands above usable.
+  - action: shell
+    resource: "*/*"
     effect: deny
 ---
 
