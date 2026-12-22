@@ -17,13 +17,13 @@ If the argument is empty, ask for a short title and the idea or problem. Optiona
 
 ## 1. Check for an obvious duplicate
 
-Search open `type:idea` issues using a few title keywords with `gh issue list --state open --label type:idea --search "<keywords>" --json number,title,url`.
+Search open `type:idea` issues using a few title keywords. Write the keywords to `tmp/idea-query.md` and run `.opencode/scripts/agent-issue-search tmp/idea-query.md type:idea`; delete the scratch file afterward.
 
 If an obvious duplicate exists, show it to the user and ask whether to add a comment there instead. Create a new issue only when the user confirms it is distinct.
 
 ## 2. Create the idea issue
 
-Create one issue with `gh issue create` using a short title, the `type:idea` label, and this body shape. Write the body to `tmp/idea-body.md` and pass `--body-file tmp/idea-body.md`; delete the scratch file after the issue is created.
+Create one issue with `gh issue create` using a short title, the `type:idea` label, and this body shape. Write the title to `tmp/idea-title.md` and the body to `tmp/idea-body.md`, then run `.opencode/scripts/agent-issue-create tmp/idea-title.md tmp/idea-body.md type:idea`; delete the scratch files after the issue is created.
 
 ```markdown
 ## Idea

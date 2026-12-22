@@ -1,0 +1,58 @@
+#!/bin/sh
+# Update a pull request title and body from tmp/ files.
+#
+# Usage: .opencode/scripts/agent-pr-edit <pr-number> <tmp/title-file> <tmp/body-file>
+#
+# Raw gh pr edit with quoted title text is denied by policy. This wrapper keeps
+# title/body content off the permission-matched command line.
+
+set -eu
+
+if [ "$#" -ne 3 ]; then
+  echo "usage: .opencode/scripts/agent-pr-edit <pr-number> <tmp/title-file> <tmp/body-file>" >&2
+  exit 2
+fi
+
+pr=$1
+case "$pr" in
+  '' | *[!0-9]*)
+    echo "agent-pr-edit: PR number must be numeric" >&2
+    exit 2
+    ;;
+esac
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "agent-pr-edit: not inside a Git work tree" >&2
+  exit 2
+}
+cd "$repo_root"
+
+resolve_tmp_file() {
+  case "$1" in
+    tmp/*) file=$1 ;;
+    "$repo_root"/tmp/*) file=${1#"$repo_root"/} ;;
+    *)
+      echo "agent-pr-edit: file must be under tmp/" >&2
+      exit 2
+      ;;
+  esac
+  case "$file" in
+    *'..'* | *'//'* | *[[:space:]]*)
+      echo "agent-pr-edit: file path is not safe" >&2
+      exit 2
+      ;;
+  esac
+  if [ -L "$file" ] || [ ! -f "$file" ]; then
+    echo "agent-pr-edit: file must be a regular file under tmp/" >&2
+    exit 2
+  fi
+  printf '%s\n' "$file"
+}
+
+title_file=$(resolve_tmp_file "$2") || exit 2
+body_file=$(resolve_tmp_file "$3") || exit 2
+
+title=$(cat "$title_file")
+
+echo "agent-pr-edit: updating PR $pr"
+exec gh pr edit "$pr" --title "$title" --body-file "$body_file"

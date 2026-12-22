@@ -40,13 +40,11 @@
     { "action": "tool.use", "resource": "shell:git remote -v", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git remote get-url *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git fetch *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git pull *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git ls-files *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git ls-remote *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git switch *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git worktree *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git add *", "effect": "allow" },
-    { "action": "tool.use", "resource": "shell:git commit *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git merge *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git revert *", "effect": "allow" },
     { "action": "tool.use", "resource": "shell:git diff *", "effect": "allow" },
@@ -133,6 +131,14 @@
     { "action": "tool.use", "resource": "shell:git commit -?n*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git commit * -n*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:git commit * -?n*", "effect": "deny" },
+
+    // Quote, backslash, and parameter-expansion splitting can hide a command
+    // name or flag from text matching. The delivery workflow uses wrappers and
+    // tmp/ files for quoted values instead of shell quoting.
+    { "action": "tool.use", "resource": "shell:*$*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*'*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*\"*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*\\*", "effect": "deny" },
 
     // GitHub MCP tools are default-denied. Only the read-only inventory used
     // for review and context is lifted; TPM performs issue/Project mutations

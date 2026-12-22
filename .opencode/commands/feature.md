@@ -12,7 +12,7 @@ This command runs in the current session. That session must be the one fresh Ope
 
 ## 1. Resolve scope and guidance
 
-- Accept an issue number (`9`), `#9`, or a full issue URL. If given a planning reference such as `F-09`, search issue titles and use it only when exactly one issue matches.
+- Accept an issue number (`9`), `#9`, or a full issue URL. If given a planning reference such as `F-09`, write it to `tmp/issue-query.md` and run `.opencode/scripts/agent-issue-search tmp/issue-query.md`; use it only when exactly one issue matches. Delete the scratch file afterward.
 - Read the issue with `gh issue view`, including its title, body, labels, milestone, state, and acceptance criteria. Reject pull-request URLs.
 - Read the root `AGENTS.md`. Read the approved plan sections supplied by the user when available; if no plan is supplied, record that limitation rather than guessing a local path or inventing scope.
 - If the issue is a `type:idea`, lacks acceptance criteria, is closed, or has ambiguous scope, stop and ask for triage. Do not turn an idea into committed scope from `/feature`.
@@ -38,7 +38,7 @@ Delegate to the `developer` subagent with a complete scope packet:
 - Documentation and test expectations.
 - Required evidence: branch, commits, PR URL, changed files, exact commands and outcomes, documentation updates, and limitations.
 
-The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` by writing `tmp/pr-body.md` and running `gh pr create --body-file tmp/pr-body.md` with a summary, verification, and `Closes #<issue>`. The developer must not merge autonomously or approve; a merge requires the HITL rule. Delete the scratch body file after the PR is created.
+The developer implements, updates docs/tests, writes the commit message to `tmp/commit-message.md` and commits with `.opencode/scripts/agent-commit tmp/commit-message.md`, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` by writing `tmp/pr-title.md` and `tmp/pr-body.md` and running `.opencode/scripts/agent-pr-create tmp/pr-title.md tmp/pr-body.md` with a summary, verification, and `Closes #<issue>`. The developer must not merge autonomously or approve; a merge requires the HITL rule. Delete the scratch files after use.
 
 If the developer reports missing or ambiguous scope, resolve it with the user before proceeding. If the developer returns without a PR, send the work back.
 
@@ -80,7 +80,7 @@ Then:
    - QA findings and their resolution status.
    - Residual risks and anything not verified.
    - `TPM recommends Jeff review. Merge only under the AGENTS.md HITL rule; otherwise only Jeff merges.`
-3. Return the PR URL, exact verification performed, residual risks, and the default next step: Jeff reviews. If Jeff's current prompt explicitly names this PR for merge, or Jeff approves that specific merge through the interactive permission prompt, the TPM may verify readiness and run `gh pr merge <pr>`. Never use `--admin`, `--auto`, a saved/standing approval, an MCP merge tool, or an inferred instruction.
+3. Return the PR URL, exact verification performed, residual risks, and the default next step: Jeff reviews. If Jeff's current prompt explicitly instructs the agent to merge that specific PR, or Jeff approves that specific merge through the interactive permission prompt, the TPM may verify readiness and run `gh pr merge <pr>`. Never use `--admin`, `--auto`, a saved/standing approval, an MCP merge tool, or an inferred instruction.
 
 ## 7. Follow-up work
 
