@@ -1,6 +1,6 @@
 # Cost inventory
 
-What OpenChat is expected to be charged for. **The OpenTofu state bucket and the static frontend are deployed** (the CloudFront Free plan change below is not yet applied), and no costs have been measured: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
+What OpenChat is expected to be charged for. **The OpenTofu state bucket and the static frontend are deployed**, and no costs have been measured: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
 
 ## Inventory
 
@@ -26,7 +26,7 @@ API Gateway and Lambda, also in the target design, are usage-based and will be a
 
 ## Static frontend (F-12)
 
-The public address is <https://openchat.jeffcooper.dev>. The configuration is in [`infra/dev`](../infra/README.md). The frontend was deployed on 2026-12-22 on pay-as-you-go CloudFront without WAF. **The move to the Free plan with WAF exists in code only: it has not been planned or applied**, so the live site has no rate limit yet.
+The public address is <https://openchat.jeffcooper.dev>. The configuration is in [`infra/dev`](../infra/README.md). The frontend was deployed on 2026-12-22 on pay-as-you-go CloudFront without WAF, and moved to the Free plan with WAF the same day. The subscription is `ACTIVE`.
 
 ### CloudFront pricing decision: Free flat-rate plan with WAF
 
@@ -56,4 +56,4 @@ The web ACL must exist before the subscription. If the subscription fails or is 
 | Through 2027-01-31 | USD 5 per web ACL plus USD 1 per rule or managed rule group | USD 0.60 |
 | From 2027-02-01 | About USD 7.30 per protected distribution (USD 0.01 per hour), rules included | USD 0.60 |
 
-Accounts on the AWS Free Tier plan, and accounts that already have 3 Free plans, cannot subscribe. Eligibility has **not** been checked: it needs an AWS account call. Check it before applying, and follow the [recovery steps](../infra/README.md#if-the-subscription-fails) if the subscription fails. A budget alert gives notice but stops nothing.
+Accounts on the AWS Free Tier plan, and accounts that already have 3 Free plans, cannot subscribe. This account's subscription succeeded on 2026-12-22. For a new account, check eligibility before applying, and follow the [recovery steps](../infra/README.md#if-the-subscription-fails) if the subscription fails. A budget alert gives notice but stops nothing.

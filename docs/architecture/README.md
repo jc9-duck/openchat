@@ -13,7 +13,7 @@ The editable `.drawio` files and the rendered `.svg` files are committed togethe
 
 ![Target architecture diagram showing a browser and Apple/Google identity providers outside an AWS account boundary; CloudFront and private static S3, Cognito, API Gateway REST, Lambda, DynamoDB metadata, private S3 message storage, two user-specific KMS CMKs, and Bedrock inside the account; and a GitHub Actions OIDC delivery boundary with an IAM deployment role and OpenTofu state. The browser has no AWS credentials and no direct data-plane access.](target.svg)
 
-**Caption: Target / planned — not deployed.** This is the reviewed MVP reference architecture, not an inventory of running infrastructure. Static hosting has since been deployed without WAF; see the as-implemented view. Post-MVP documents, image generation, arbitrary tools, native applications, public self-service registration, and RAG are intentionally excluded.
+**Caption: Target / planned — not deployed.** This is the reviewed MVP reference architecture, not an inventory of running infrastructure. Static hosting has since been deployed; see the as-implemented view. Post-MVP documents, image generation, arbitrary tools, native applications, public self-service registration, and RAG are intentionally excluded.
 
 ### Text alternative for the target diagram
 
@@ -37,14 +37,14 @@ The diagram is a left-to-right and top-to-bottom description of the planned MVP.
 
 ![As-implemented diagram showing repository contents, GitHub delivery state, a deployed OpenTofu state bucket, a deployed F-12 static frontend, and backend services marked not deployed.](implemented.svg)
 
-**Caption: As implemented / current verified state.** Last verified **2026-12-22** against repository baseline `main` at commit **`12dce10`**. The F-12 static frontend is recorded from the owner's `tofu apply` and HTTPS checks against the live site. The OpenTofu state bucket is recorded from the owner's `tofu apply` and no-change `tofu plan` output; no independent AWS account inventory was performed.
+**Caption: As implemented / current verified state.** Last verified **2026-12-22** against repository baseline `main` at commit **`c9ff89f`**. The F-12 static frontend is recorded from the owner's `tofu apply` and HTTPS checks against the live site. The OpenTofu state bucket is recorded from the owner's `tofu apply` and no-change `tofu plan` output; no independent AWS account inventory was performed.
 
 ### Text alternative for the implemented diagram
 
 - **Verified repository state.** At the recorded baseline, the repository contains documentation and community files, `.github/CODEOWNERS`, the `repository-checks` and `opentofu-checks` workflows, `.opencode/` delivery configuration, these diagrams, and `infra/` (state bootstrap, a `dev` root with the F-12 static frontend, and the runbook). F-11 adds a web shell in `src/web/` that runs on demo data, with its own lint, typecheck, test, and build commands and an application-checks workflow. There is no backend and no deployment pipeline; the owner applies OpenTofu by hand.
 - **Verified GitHub delivery state.** The public repository is `jc9-duck/openchat`. GitHub Issues and Project #1 are the scope and status source of truth. Changes follow branch → commit → push → pull request, and merge only on Jeff's instruction.
 - **AWS: state bucket deployed.** The owner applied the bootstrap and migrated its state into the bucket; a following `tofu plan` reported no changes. The bucket name and account ID are not recorded here.
-- **AWS: static frontend deployed.** A private S3 site bucket, CloudFront with Origin Access Control, an ACM certificate, a CloudFront Function, security headers, and Route 53 alias records serve the demo shell at `openchat.jeffcooper.dev`. The owner applied it, and HTTPS checks on 2026-12-22 confirmed the site responds. Direct S3 access being refused has not been tested. The deployed stack has no AWS WAF. A WAF web ACL and the CloudFront Free plan are in `infra/dev` but have not been planned or applied.
+- **AWS: static frontend deployed.** A private S3 site bucket, CloudFront with Origin Access Control, an ACM certificate, a CloudFront Function, security headers, and Route 53 alias records serve the demo shell at `openchat.jeffcooper.dev`. The owner applied it, and HTTPS checks on 2026-12-22 confirmed the site responds. Direct S3 access returned 403. The distribution has an AWS WAF web ACL with one rate-based rule and is on the CloudFront Free plan; an agent applied that change at the owner's request and confirmed the subscription is `ACTIVE`.
 - **AWS backend: not deployed.** Cognito, API Gateway, Lambda, DynamoDB, message S3, KMS CMKs, Bedrock, and the GitHub OIDC deployment role are not deployed. The target diagram is not evidence of deployment.
 - **Local authoring environment.** draw.io desktop exported the SVGs and temporary PNG previews used for inspection.
 - **Legend/update rule.** Each box states its status in text; the dashed boundary marks the AWS account; future AWS resources are intentionally omitted. Update this view in the same PR as any infrastructure change and record the new verified date and commit.
