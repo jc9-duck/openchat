@@ -127,7 +127,9 @@ On 2026-12-22 the owner ran `tofu plan` (17 to add, 0 to change, 0 to destroy) a
 - A client route returned 200, HTTP returned 301 to HTTPS, and a missing asset returned 403.
 - The JavaScript file was served with Brotli compression and immutable caching, and a second request was a CloudFront cache hit.
 
-**Not yet verified:** that direct S3 access returns 403 (the last command below), and an update deployment. The browser console was not reported.
+- Without credentials, reading `index.html` from the bucket and listing the bucket both returned 403, and all four Block Public Access settings were on.
+
+**Not yet verified:** an update deployment. The browser console was not reported.
 
 A Mac that looked the name up before the record existed may keep failing to resolve it for a while; flushing the DNS cache is `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`.
 
