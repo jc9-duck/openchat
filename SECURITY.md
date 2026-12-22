@@ -30,8 +30,9 @@ Public credit can be given with the reporter's permission.
 ## Security posture during bootstrap
 
 The application and infrastructure are not yet implemented. The repository's
-current security baseline is limited to documentation, ignore rules, and review
-practices. Planned controls are not yet operating controls.
+current security baseline is limited to documentation, ignore rules, review
+practices, and lightweight PR checks for whitespace errors, conflict markers,
+and shell syntax. Planned controls are not yet operating controls.
 
 As implementation proceeds, the project intends to use:
 

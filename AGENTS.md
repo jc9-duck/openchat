@@ -4,12 +4,12 @@ Stable guidance for OpenCode sessions working in OpenChat. Keep this file focuse
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, and F-09 delivery-agent configuration under `.opencode/`. The application, infrastructure, test framework, and CI/CD workflows do not exist yet.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, and a lightweight GitHub Actions repository-check workflow. The application, infrastructure, test framework, and application/infrastructure toolchains do not exist yet.
 
-- Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands.
-- Do not scaffold an application, install a toolchain, or add workflows unless the scoped issue explicitly requires it.
+- Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands. The only implemented automated check command is `bash .github/scripts/repository-checks.sh` (optionally with `<base-sha> <head-sha>`), introduced by F-05; it is not an application build or test suite.
+- Do not scaffold an application, install a toolchain, or add workflows unless the scoped issue explicitly requires it. F-05 Phase 1 is limited to repository checks; Phase 2 application gates and Phase 3 OpenTofu gates remain future work.
 - Add real commands to this file only after the corresponding toolchain exists, and identify the issue that introduced it.
-- Until automated checks exist, verification means careful review of the actual changes and an honest report of what was and was not run.
+- Beyond the lightweight repository checks, verification means careful review of the actual changes and an honest report of what was and was not run.
 
 ## Project purpose
 
