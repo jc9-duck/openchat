@@ -4,7 +4,7 @@ Stable guidance for OpenCode sessions working in OpenChat. Keep this file focuse
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, and standalone PR-review tooling under `.opencode/`. The application, infrastructure, test framework, CI/CD workflows, and the full F-09 delivery-agent workflow do not exist yet.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, and F-09 delivery-agent configuration under `.opencode/`. The application, infrastructure, test framework, and CI/CD workflows do not exist yet.
 
 - Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands.
 - Do not scaffold an application, install a toolchain, or add workflows unless the scoped issue explicitly requires it.
@@ -55,7 +55,7 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 
 - Keep changes limited to the scoped issue. Avoid drive-by refactors, formatting sweeps, or unrelated scaffolding.
 - Follow the style of surrounding files. Do not introduce a package manager, framework, linter, test runner, or IaC structure without an issue that authorizes it.
-- Planned top-level areas are `src/` for application code, `infra/` for OpenTofu, `config/` for reviewed configuration, `tests/` for tests, `docs/` for documentation and ADRs, `.github/` for repository automation, and `.opencode/` for agent workflows. These directories may not exist until their issues are delivered.
+- Planned top-level areas are `src/` for application code, `infra/` for OpenTofu, `config/` for reviewed configuration, `tests/` for tests, `docs/` for documentation and ADRs, `.github/` for repository automation, and `.opencode/` for agent workflows. Some of these directories may not exist until their issues are delivered.
 - Keep public documentation accurate about what exists. Label planned behavior clearly and remove that label only when the capability is implemented.
 - Do not commit generated files that can be reproduced from source, except where an issue explicitly requires a generated artifact.
 - Use descriptive branches such as `chore/F-01-repository-baseline`, `feat/F-XX-short-description`, or `fix/F-XX-short-description`, using the planning reference when one exists.
@@ -67,13 +67,27 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 - Run independent features in parallel only when they use separate worktrees and do not contend for the same files or infrastructure.
 - Treat the GitHub issue, branch, worktree, and pull request as durable state. Do not rely on session memory for continuity.
 - Work from a GitHub issue with a stated scope. Every change follows the same path: create a feature worktree and branch from `main`, commit on that branch, push, open a PR, and merge through that PR. Never commit or push directly to `main`, including for documentation, chores, or hotfixes.
-- After Jeff merges the PR to `main`, remove the feature worktree and delete the local feature branch, for example with `git worktree remove <path>` followed by `git branch -d <branch>` from the primary checkout. Confirm there is no uncommitted or unmerged work before removal; never force-remove a worktree to discard work. Keep the worktree until the PR is merged and follow-up work is complete.
+- After the PR is merged to `main`, remove the feature worktree and delete the local feature branch, for example with `git worktree remove <path>` followed by `git branch -d <branch>` from the primary checkout. Confirm there is no uncommitted or unmerged work before removal; never force-remove a worktree to discard work. Keep the worktree until the PR is merged and follow-up work is complete.
 - GitHub `main` protection should require a pull request and block direct pushes, force pushes, and branch deletion. Protection enforces this workflow; it does not replace the requirement to follow it.
 - PR titles should identify the planning reference, for example `F-01: Initialize public repository baseline`. PR bodies should include a summary, verification performed, and `Closes #<issue>`.
-- Attach test evidence and QA findings to the PR when those roles or checks exist.
-- Agents may create branches, commits, pushes, and PRs; comment on issues and PRs; and update Project status where permitted.
-- **No autonomous merges.** Agents must not push directly to `main`, merge PRs, or approve production deployments. Only Jeff may merge to `main`; TPM or QA acceptance does not replace Jeff's review and merge.
+- Attach test evidence and QA findings to the PR.
+- Agents may create branches, commits, pushes, and PRs; comment on issues and PRs; update Project status where permitted; and merge only under the human-in-the-loop rule below.
+- **Human-in-the-loop (HITL) merges only.** Agents must never merge autonomously, push directly to `main`, or approve production deployments. An agent may merge a specific PR only when one of these conditions is met:
+  - Jeff approves that specific merge through an interactive HITL permission prompt; or
+  - Jeff's current prompt explicitly instructs the agent to merge that specific PR.
+  Authorization is per-PR and per-action, never standing or inferred from a previous instruction. A general statement, passing checks, or TPM/QA acceptance is not merge authorization. Verify the PR is ready before merging. Without one of these explicit signals, leave the merge to Jeff.
 - Agents must not bypass branch protection. An agent may configure or strengthen protection only when Jeff explicitly directs that repository-administration work; ordinary feature work must not weaken or remove it.
+
+## Delivery agents and OpenCode workflow
+
+- `.opencode/agents/` defines the TPM, developer, tester, and QA roles. `.opencode/commands/feature.md` and `.opencode/commands/idea.md` provide `/feature <issue>` and `/idea <idea>`.
+- Start a feature with `/feature <issue>` in one fresh OpenCode session from its dedicated feature worktree root. Resume the same session for follow-up work; the issue, branch, worktree, and PR remain the durable record.
+- `/feature` coordinates implementation, independent test evidence, QA findings, and TPM acceptance evidence. It stops at `In review`; it never merges autonomously and may merge only under the HITL rule above.
+- `/idea` creates a lightweight `type:idea` issue and places it in the Project `Idea inbox`. It does not add acceptance criteria, priority, a branch, or committed scope.
+- `opencode.jsonc` configures the development-session model and hard delivery guardrails. Amazon Ergo-1.0 is used through OpenCode where that Bedrock model is configured. This is a development-tool choice only and does not admit Ergo to OpenChat's runtime model catalog; catalog admission requires the separate license and suitability review.
+- Feature pushes go through `.opencode/scripts/agent-push`, which validates the current branch and constructs one explicit non-`main` destination without force or wildcards. Agent permissions and policies must deny raw pushes, autonomous PR merges, PR reviews/self-approval, and common repository-administration bypasses. A PR merge requires one of the HITL signals above; saved or standing approval is not a substitute. These are guardrails, not a complete shell sandbox; arbitrary scripts and interpreters can bypass text matching, so GitHub branch protection and Jeff's review remain authoritative.
+- Agents must not edit `.opencode/**` or `opencode.json*` during ordinary feature work. Agent-configuration changes require an explicitly scoped, Jeff-directed administration change.
+- QA reuses a repository PR-review skill and read-only reviewer agent when they exist rather than maintaining a duplicate review procedure.
 
 ## Verification expectations
 

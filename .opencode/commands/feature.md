@@ -1,0 +1,86 @@
+---
+description: Deliver one scoped GitHub issue through TPM, developer, tester, and QA handoffs with evidence and no merge
+agent: tpm
+subagent: false
+---
+
+Deliver exactly one scoped GitHub issue: $ARGUMENTS
+
+If the argument is empty, ask for a GitHub issue number or URL and stop. Do not create a new issue from this command.
+
+This command runs in the current session. That session must be the one fresh OpenCode session for this feature. Do not start a new session for each handoff or follow-up. If this session has already delivered a different feature, stop and ask the user to start a fresh session.
+
+## 1. Resolve scope and guidance
+
+- Accept an issue number (`9`), `#9`, or a full issue URL. If given a planning reference such as `F-09`, search issue titles and use it only when exactly one issue matches.
+- Read the issue with `gh issue view`, including its title, body, labels, milestone, state, and acceptance criteria. Reject pull-request URLs.
+- Read the root `AGENTS.md`. Read the approved plan sections supplied by the user when available; if no plan is supplied, record that limitation rather than guessing a local path or inventing scope.
+- If the issue is a `type:idea`, lacks acceptance criteria, is closed, or has ambiguous scope, stop and ask for triage. Do not turn an idea into committed scope from `/feature`.
+- Read any existing branch, PR, comments, and checks for the issue. If work already exists, resume it instead of creating a duplicate branch or PR.
+
+## 2. Establish isolation and durable state
+
+- Confirm the repository from `gh repo view --json nameWithOwner`; do not assume another repository.
+- Fetch `origin`. Create one branch from the latest `origin/main`, using `feat/F-XX-short-description`, `fix/...`, `chore/...`, or `docs/...` as appropriate. If there is no planning reference, use `feat/<issue-number>-short-description`.
+- If the current checkout is clean and safe to switch, use the branch there. If it contains another session's uncommitted work or is serving another feature, create a separate worktree such as `../openchat-worktrees/<issue>-<slug>` and work from that worktree root.
+- Do not start another feature in this session. Parallel features require separate user-requested sessions and worktrees with no shared files or infrastructure.
+- Move the issue's Project item to `In progress` when it is currently in `Backlog` or `Ready` and Project tooling is available. Resolve the Project, field, and option IDs from `gh project view`, `gh project field-list`, and `gh project item-list`; do not hardcode stale IDs.
+- Keep the issue, branch, and PR as the durable record. On follow-up, resume this same session and reconstruct state from those artifacts rather than relying on memory.
+
+## 3. Coordinate implementation
+
+Delegate to the `developer` subagent with a complete scope packet:
+
+- Issue number, URL, acceptance criteria, and non-goals.
+- Branch/worktree and base `main` commit.
+- Relevant `AGENTS.md` and approved-plan constraints.
+- Documentation and test expectations.
+- Required evidence: branch, commits, PR URL, changed files, exact commands and outcomes, documentation updates, and limitations.
+
+The developer implements, updates docs/tests, commits on the feature branch, pushes through `.opencode/scripts/agent-push <branch>` (raw `git push` is denied by policy), and opens a PR titled `<F-XX>: <issue title>` using `gh pr create --body-file <file>` with a summary, verification, and `Closes #<issue>`. The developer must not merge or approve.
+
+If the developer reports missing or ambiguous scope, resolve it with the user before proceeding. If the developer returns without a PR, send the work back.
+
+## 4. Coordinate independent test evidence
+
+Delegate to the `tester` subagent with the issue, acceptance criteria, PR/branch, and developer evidence. Require:
+
+- Checks derived independently from acceptance criteria, including negative, security, and tenant-isolation cases where applicable.
+- Exact commands actually run and outcomes.
+- Failures with file/line references, expected versus actual behavior, and reproduction steps.
+- Retest evidence after fixes.
+- A clear statement of checks that could not run because the repository has no toolchain yet.
+
+Attach the tester's evidence block to the PR with `gh pr comment --body-file <file>`. If the tester finds failures, return them to the developer with the evidence, then retest after the fix.
+
+## 5. Coordinate QA findings
+
+Delegate to the `qa` subagent with the issue, acceptance criteria, PR, and test evidence. Require review of behavior, security, accessibility, regression risk, test coverage, documentation, and PR quality.
+
+If the repository provides the `pr-review` skill and `pr-reviewer` subagent, QA uses that read-only path rather than a duplicate review checklist. Attach the resulting QA report to the PR with `gh pr comment --body-file <file>`. Return confirmed findings to the developer, then request a focused re-review after fixes.
+
+## 6. TPM acceptance and handoff to Jeff
+
+Before recommending acceptance:
+
+- Review the complete diff and repository status for accidental files, generated state, secrets, and account-specific identifiers.
+- Confirm ordinary feature diffs contain no `.opencode/**`, `opencode.json`, or `opencode.jsonc` changes. If they do and the issue is not an explicitly Jeff-directed agent-configuration administration change, stop and escalate instead of recommending acceptance.
+- Confirm every acceptance criterion is verified, or explicitly mark it unverified/not applicable with a reason. Do not claim unrun tests, builds, or deployments.
+- Confirm test evidence and QA findings are attached to the PR, and affected documentation is updated in the same PR.
+- Confirm the PR body contains a summary, verification performed, and `Closes #<issue>`.
+
+Then:
+
+1. Move the Project item to `In review` and the issue planning status to `In review` when tooling permits. Do not mark `Done`.
+2. Add a PR comment headed `## TPM acceptance evidence` using `gh pr comment --body-file <file>` with:
+   - Acceptance-criteria checklist and evidence links.
+   - Implementation/branch/PR summary.
+   - Test evidence summary.
+   - QA findings and their resolution status.
+   - Residual risks and anything not verified.
+   - `TPM recommends Jeff review. Only Jeff may merge.`
+3. Return the PR URL, exact verification performed, residual risks, and the explicit next step: Jeff reviews and merges. Do not merge, approve, or bypass protection.
+
+## 7. Follow-up work
+
+For later prompts on the same feature, resume this same session. Read the issue, branch, PR, comments, and checks first, continue the existing handoff, and keep all new evidence on the same PR. Start a fresh session only for a different feature.

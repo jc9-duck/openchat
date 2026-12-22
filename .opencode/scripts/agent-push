@@ -1,0 +1,73 @@
+#!/bin/sh
+# Push the current feature branch to origin without permitting direct-main,
+# wildcard-refspec, multi-refspec, or forced updates.
+#
+# Usage: .opencode/scripts/agent-push <branch>
+#
+# This is a delivery guardrail, not a security sandbox. GitHub branch
+# protection and Jeff's review remain authoritative.
+
+set -eu
+
+if [ "$#" -ne 1 ]; then
+  echo "usage: .opencode/scripts/agent-push <branch>" >&2
+  exit 2
+fi
+
+branch=$1
+
+case "$branch" in
+  main | */main)
+    echo "agent-push: refusing to push main" >&2
+    exit 2
+    ;;
+  feat/* | fix/* | chore/* | docs/* | test/* | refactor/* | perf/* | ci/* | build/* | style/* | revert/* | hotfix/* | release/*) ;;
+  *)
+    echo "agent-push: branch must use an approved prefix such as feat/, fix/, chore/, or docs/" >&2
+    exit 2
+    ;;
+esac
+
+# Reject refspec metacharacters, globs, whitespace, path traversal, and
+# other forms that could turn the single destination into something else.
+case "$branch" in
+  *'*'* | *'?'* | *'['* | *']'* | *':'* | *'+'* | *'~'* | *'^'* | *'\\'*)
+    echo "agent-push: branch contains a forbidden refspec character" >&2
+    exit 2
+    ;;
+  *'..'* | *'@{'* | *'//'* | /* | */ | *'.lock' | *.)
+    echo "agent-push: branch is not a valid safe destination" >&2
+    exit 2
+    ;;
+  *[[:space:]]*)
+    echo "agent-push: branch contains whitespace" >&2
+    exit 2
+    ;;
+esac
+
+# Do not let repository-redirection environment variables change the target.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "agent-push: not inside a Git work tree" >&2
+  exit 2
+}
+cd "$repo_root"
+
+current=$(git symbolic-ref --quiet --short HEAD) || {
+  echo "agent-push: detached HEAD is not supported; switch to the feature branch" >&2
+  exit 2
+}
+
+if [ "$current" != "$branch" ]; then
+  echo "agent-push: current branch '$current' does not match requested destination '$branch'" >&2
+  exit 2
+fi
+
+git remote get-url origin >/dev/null 2>&1 || {
+  echo "agent-push: remote 'origin' is not configured" >&2
+  exit 2
+}
+
+echo "agent-push: pushing $current to origin as refs/heads/$branch without force"
+exec git push -u origin "HEAD:refs/heads/$branch"
