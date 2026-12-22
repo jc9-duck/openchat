@@ -67,7 +67,7 @@ Planning references such as `F-01` map to issues; the GitHub issue number is aut
 
 ## Contributing
 
-Start with an issue and follow the [contributing guide](CONTRIBUTING.md). Work happens on isolated branches with pull requests; agents may open PRs but only the repository owner merges to `main`.
+Start with an issue and follow the [contributing guide](CONTRIBUTING.md). Work happens on isolated branches with pull requests; agents may open PRs, but nothing merges to `main` without the repository owner's instruction.
 
 Please also review the [Code of Conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md).
 

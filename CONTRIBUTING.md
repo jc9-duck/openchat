@@ -35,7 +35,7 @@ Security vulnerabilities should be reported privately as described in [SECURITY.
 - Update documentation affected by the change in the same PR.
 - The `repository-checks` workflow runs `bash .github/scripts/repository-checks.sh` against the PR. Run its no-argument form locally for repository-wide conflict-marker and shell-syntax checks. It does not build, lint, typecheck, test, or validate infrastructure.
 - Do not claim tests, builds, or deployments that were not run. The lightweight repository check is the only automated gate; other verification may still require careful file review and issue-specific evidence.
-- Only Jeff, the repository owner, merges PRs. Agents and contributors must not merge their own work or treat automated review as a substitute for owner review.
+- Only Jeff, the repository owner, decides when a PR merges. Agents merge only on Jeff's instruction or approval (see [AGENTS.md](AGENTS.md)). Contributors must not merge their own work, and nobody should treat automated review as a substitute for owner review.
 
 ## Quality and security expectations
 
