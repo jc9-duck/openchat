@@ -1,6 +1,6 @@
 # OpenTofu configuration
 
-**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The later change to the CloudFront Free plan with WAF has not been planned or applied. No backend resources are deployed. The bootstrap steps below are needed only for a new account or a rebuild.
+**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. No backend resources are deployed. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
@@ -117,15 +117,15 @@ bash infra/deploy.sh
 - An update removes the previous hashed files. A tab left open keeps working from what it already loaded; if the app later splits code into lazy chunks, revisit this.
 - Paths whose last segment has no dot are served `index.html` (`dev/functions/spa-rewrite.js`). A client route containing a dot in its last segment would need a change there.
 
-### Applying the Free plan change
+### Free plan apply record
 
-Not yet run. Compared with the deployed stack, expect to add the web ACL, the security-headers function, and the subscription, change the distribution, and destroy the custom response headers policy, plus any asset changes from a new build. Review the plan before applying it.
+Applied on 2026-12-22 by a coding agent, at the owner's explicit request. The first `apply` created the web ACL and function, then failed with `ResponseHeadersPolicyInUse`: OpenTofu tried to delete the old response headers policy before the distribution stopped using it. It was finished with a targeted apply of `aws_cloudfront_distribution.site`, then a normal `plan` and `apply`.
 
-The apply is complete only when the subscription is created. Then confirm that the subscription is `ACTIVE`, and re-run the header checks below.
+Afterwards the subscription was `ACTIVE` with the distribution and web ACL, and a further `plan` showed no changes. The home page and a client route returned 200 with the security headers, the JavaScript file returned 200, HTTP returned 301, and a missing asset and direct S3 access returned 403. The rate limit was not load tested.
 
 ### If the subscription fails
 
-A failed apply can leave the web ACL attached and billed (see [docs/cost.md](../docs/cost.md)). Do not leave it that way. Either fix the cause and apply again promptly, or back out: check out the commit before this change, build, `plan`, and `apply`, which detaches and deletes the web ACL. Check the plan shows the web ACL being destroyed.
+A failed apply can leave the web ACL attached and billed (see [docs/cost.md](../docs/cost.md)). Do not leave it that way. Either fix the cause and apply again promptly, or back out: check out the commit before this change, build, `plan`, and `apply`, which detaches and deletes the web ACL. Check the plan shows the web ACL being destroyed. Backing out has not been tested; if OpenTofu tries to delete a resource the distribution still uses, apply the distribution change first with `-target=aws_cloudfront_distribution.site`, then plan and apply again.
 
 While a distribution is on a plan, AWS refuses to remove or replace its web ACL or delete the distribution. Cancel the plan first (a Free plan cancels immediately); renaming the web ACL counts as replacing it.
 

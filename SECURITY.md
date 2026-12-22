@@ -32,8 +32,8 @@ Public credit can be given with the reporter's permission.
 The application is not yet implemented. OpenTofu configuration exists under `infra/`, the remote-state bucket has been bootstrapped, and the static demo frontend is
 deployed (private S3 origin behind CloudFront with TLS and security headers; see
 the [runbook](infra/README.md#static-frontend-f-12)). No backend, sign-in, or
-data storage is deployed, and the deployed site has no WAF or rate limiting (a
-WAF rate limit exists in code but has not been applied). Beyond static
+data storage is deployed. An AWS WAF rule rate-limits the site per IP address; it
+has not been load tested. Beyond static
 hosting, the repository's security baseline is documentation, ignore rules,
 review practices, and PR checks. Other planned controls are not yet operating
 controls.
