@@ -2,7 +2,17 @@
 
 OpenChat is a public, open-source reference implementation for running a ChatGPT/Claude-style chat experience without depending on closed consumer AI products.
 
-**Status: proof of concept, repository bootstrapping.** The architecture below is planned, not deployed. GitHub Actions workflows check pull requests for whitespace errors, unresolved conflict markers, shell syntax, and OpenTofu formatting and validity. OpenTofu configuration for remote state and an empty `dev` root exists under [`infra/`](infra/README.md), and the remote-state bucket has been bootstrapped, but no application resources have been deployed. There is no application source code or test framework yet, and there are no application build, test, or deployment pipelines.
+**Status: proof of concept, UI shell only. No application is deployed.** A responsive chat layout in [`src/web/`](src/web/README.md) runs locally on labeled demo data. It has no backend, sign-in, storage, or model connection. OpenTofu configuration for remote state and an empty `dev` root exists under [`infra/`](infra/README.md), and the remote-state bucket has been bootstrapped, but no application resources have been deployed. The architecture below is planned. GitHub Actions workflows check pull requests (repository hygiene, application lint, typecheck, tests and build, and OpenTofu formatting and validity); there are no deployment pipelines.
+
+To run the shell with Node.js 22 LTS (22.13 or later):
+
+```sh
+cd src/web
+npm ci
+npm run dev
+```
+
+The planned public address is `https://openchat.jeffcooper.dev`; it is not live. See the [cost inventory](docs/cost.md).
 
 ## Vision
 
@@ -25,9 +35,10 @@ The repository is in its bootstrap phase:
 
 - The approved product and delivery plan defines the initial architecture and backlog.
 - F-01 establishes this README, community files, repository guidance, and baseline ignore rules.
-- F-05 adds a lightweight repository PR workflow and, in Phase 3, credential-free OpenTofu `fmt` and `validate` checks. Application gates and deployment pipelines are delivered by later issues.
+- F-05 adds repository, application (Phase 2), and credential-free OpenTofu (Phase 3) PR checks. Deployment pipelines are delivered by later issues.
+- F-11 adds the [web shell](src/web/README.md) with demo data.
 - F-03 adds the OpenTofu state bootstrap and `dev` root; see the [OpenTofu runbook](infra/README.md) for the manual steps and credential-free checks. The remote-state bucket has been bootstrapped; no application resources are deployed.
-- The automated PR checks are `bash .github/scripts/repository-checks.sh` and the OpenTofu checks in the [runbook](infra/README.md#credential-free-checks). None is an application build, test, or deployment command; do not infer additional commands from the planned architecture.
+- The automated PR checks are `bash .github/scripts/repository-checks.sh`, the [web application commands](src/web/README.md#commands), and the OpenTofu checks in the [runbook](infra/README.md#credential-free-checks). None deploys anything; do not infer additional commands from the planned architecture.
 
 ## Planned architecture
 

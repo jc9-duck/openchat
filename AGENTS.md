@@ -4,12 +4,15 @@ Stable guidance for coding-agent sessions working in OpenChat, whether they use 
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, GitHub Actions workflows for repository checks and OpenTofu checks, and the F-03 OpenTofu configuration under `infra/` (remote-state bootstrap and an empty `dev` root). Jeff has bootstrapped the remote-state bucket; no application AWS resources have been deployed. The application, test framework, and application toolchain do not exist yet.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, GitHub Actions workflows for repository checks and OpenTofu checks, and the F-03 OpenTofu configuration under `infra/` (remote-state bootstrap and an empty `dev` root), and the F-11 web shell under `src/web/` (React, Vite, TypeScript, assistant-ui, with Vitest smoke tests). The shell runs on local demo data: there is no backend, Jeff has bootstrapped the remote-state bucket; no application AWS resources have been deployed.
 
-- Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands. The only implemented automated check command is `bash .github/scripts/repository-checks.sh` (optionally with `<base-sha> <head-sha>`), introduced by F-05; it is not an application build or test suite. F-03 introduced OpenTofu (1.10 or later); its credential-free checks are `tofu fmt -check -recursive infra`, and `tofu -chdir=<dir> init -backend=false` followed by `tofu -chdir=<dir> validate` for `infra/bootstrap` and `infra/dev`. The `opentofu-checks` workflow (F-05 Phase 3) runs them on pull requests to `main`.
-- Do not scaffold an application, install a toolchain, or add workflows unless the scoped issue explicitly requires it. F-05 Phase 1 added repository checks and Phase 3 added OpenTofu `fmt` and `validate` checks; Phase 2 application gates remain future work.
+- Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands. The implemented commands are:
+  - Repository checks (F-05): `bash .github/scripts/repository-checks.sh` (optionally with `<base-sha> <head-sha>`). Not an application build or test suite.
+  - Web application (F-11), run from `src/web` with Node.js 22 LTS (22.13 or later): `npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run preview`. The `application-checks` workflow (F-05 Phase 2) runs `npm ci`, lint, typecheck, test, and build on pull requests to `main`. There is no formatter or format check yet.
+  - OpenTofu 1.10 or later (F-03), credential-free: `tofu fmt -check -recursive infra`, and `tofu -chdir=<dir> init -backend=false` followed by `tofu -chdir=<dir> validate` for `infra/bootstrap` and `infra/dev`. The `opentofu-checks` workflow (F-05 Phase 3) runs them on pull requests to `main`.
+- Do not install a toolchain or add workflows unless the scoped issue explicitly requires it. Do not install anything globally.
 - Add real commands to this file only after the corresponding toolchain exists, and identify the issue that introduced it.
-- Beyond the repository and OpenTofu checks, verification means careful review of the actual changes and an honest report of what was and was not run.
+- There are no deployment commands. Verify only with what exists, and report honestly what was and was not run.
 
 ## Project purpose
 
@@ -50,6 +53,30 @@ If these sources conflict, stop and clarify rather than silently choosing a broa
 - Preserve least-privilege IAM, tenant-isolation checks, and safe error handling in any future implementation. Do not weaken security checks to make work pass.
 - Review third-party model licenses separately from this repository's MIT license. Bedrock availability alone does not make a model suitable for the catalog.
 - Report vulnerabilities through the process in `SECURITY.md`, not through public issues.
+
+## Well-Architected expectations
+
+Apply the [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html) proportionately to AWS-facing changes. This is engineering guidance for a proof of concept. It is **not** a certification, and no full AWS Well-Architected Tool review has been performed.
+
+| Pillar | Expectation here |
+| --- | --- |
+| Operational excellence | Infrastructure as code, reviewed through PRs, with repeatable steps and documented manual ones |
+| Security | See below |
+| Reliability | Managed serverless services, explicit timeouts and error handling, protection against accidental deletion of state, data, and keys, and a stated recovery path |
+| Performance efficiency | Managed services and on-demand capacity; cache static assets; measure before tuning |
+| Cost optimization | No always-on resources; record new cost drivers in [`docs/cost.md`](docs/cost.md) before deployment |
+| Sustainability | Scale to zero, keep only needed data and logs, and do not add idle environments |
+
+**Security Pillar.** Every future AWS change must address, or say why it does not apply:
+
+- Identity: least-privilege IAM, no long-lived access keys, GitHub OIDC for CI.
+- Data: encryption in transit and at rest, S3 Block Public Access, private origins only, explicit KMS key policies.
+- Tenant isolation: identity from validated tokens only, with tests.
+- Edge and application: TLS, security response headers, input validation, safe errors.
+- Detection: an explicit log retention period and an audit trail, without logging prompts, completions, or tokens.
+- Recovery: how to revoke access, rotate secrets, and respond to an incident or leaked value.
+
+In the PR for an AWS-facing change, record the security and reliability decisions and any new cost driver.
 
 ## Repository conventions
 
