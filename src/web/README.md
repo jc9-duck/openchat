@@ -1,6 +1,6 @@
 # OpenChat web shell
 
-A React, Vite, and TypeScript chat layout built on [assistant-ui](https://github.com/assistant-ui/assistant-ui) primitives (F-11). It runs on local demo data only: there is no backend, sign-in, or model, nothing is stored, and it is not deployed.
+A React, Vite, and TypeScript chat layout built on [assistant-ui](https://github.com/assistant-ui/assistant-ui) primitives (F-11). It runs on local demo data only: there is no backend, sign-in, or model, nothing is stored, and it is not deployed. Hosting infrastructure is defined in [`infra/`](../../infra/README.md#static-frontend-f-12) and publishes the `npm run build` output.
 
 ## Requirements
 

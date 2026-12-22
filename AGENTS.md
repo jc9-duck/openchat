@@ -4,7 +4,7 @@ Stable guidance for coding-agent sessions working in OpenChat, whether they use 
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, GitHub Actions workflows for repository checks and OpenTofu checks, and the F-03 OpenTofu configuration under `infra/` (remote-state bootstrap and an empty `dev` root), and the F-11 web shell under `src/web/` (React, Vite, TypeScript, assistant-ui, with Vitest smoke tests). The shell runs on local demo data: there is no backend, Jeff has bootstrapped the remote-state bucket; no application AWS resources have been deployed.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, GitHub Actions workflows for repository checks and OpenTofu checks, and the F-03 OpenTofu configuration under `infra/` (remote-state bootstrap, and a `dev` root holding the F-12 static frontend, not applied), and the F-11 web shell under `src/web/` (React, Vite, TypeScript, assistant-ui, with Vitest smoke tests). The shell runs on local demo data: there is no backend, Jeff has bootstrapped the remote-state bucket; no application AWS resources have been deployed.
 
 - Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands. The implemented commands are:
   - Repository checks (F-05): `bash .github/scripts/repository-checks.sh` (optionally with `<base-sha> <head-sha>`). Not an application build or test suite.

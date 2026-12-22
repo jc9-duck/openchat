@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (ignored by Git) and fill in. Never commit real values.
+
+# Route 53 console > Hosted zones > jeffcooper.dev > Hosted zone ID.
+hosted_zone_id = "your-hosted-zone-id"
