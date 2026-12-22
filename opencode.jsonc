@@ -22,10 +22,12 @@
     { "action": "shell", "resource": "*", "effect": "ask" },
 
     // Anything outside the active worktree is interactive, except the
-    // approved scratch directory.
+    // approved scratch and planning-artifact directories.
     { "action": "external_directory", "resource": "*", "effect": "ask" },
     { "action": "external_directory", "resource": "/tmp/openchat/*", "effect": "allow" },
     { "action": "external_directory", "resource": "/private/tmp/openchat/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.opencode/plan", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/.opencode/plan/*", "effect": "allow" },
 
     // The permission and agent configuration itself changes only through an
     // explicit, Jeff-directed administration change, so edits prompt.
@@ -211,8 +213,8 @@
     // Backstop for edits outside the worktree (relative `../` form or
     // absolute): denied, except the approved scratch directory and the
     // OpenCode plan directory. In live testing the external_directory prompt
-    // above fired first for these edits, so they are interactive in practice,
-    // as are reads outside the worktree.
+    // above fired first for other outside edits, so those are interactive in
+    // practice, as are other reads outside the worktree.
     { "action": "tool.use", "resource": "edit:../*", "effect": "deny" },
     { "action": "tool.use", "resource": "edit:/*", "effect": "deny" },
     { "action": "tool.use", "resource": "edit:/tmp/openchat/*", "effect": "allow" },
