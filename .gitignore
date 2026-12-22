@@ -86,3 +86,7 @@ tmp/
 temp/
 *.tmp
 *.temp
+
+# Local OpenTofu backend configuration (the *.example files are committed)
+backend.hcl
+/infra/bootstrap/backend.tf

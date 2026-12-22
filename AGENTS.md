@@ -4,9 +4,9 @@ Stable guidance for coding-agent sessions working in OpenChat, whether they use 
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, and a lightweight GitHub Actions repository-check workflow. The application, infrastructure, test framework, and application/infrastructure toolchains do not exist yet.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, a lightweight GitHub Actions repository-check workflow, and the F-03 OpenTofu configuration under `infra/` (remote-state bootstrap and an empty `dev` root). No AWS resources have been deployed from it. The application, test framework, and application toolchain do not exist yet.
 
-- Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands. The only implemented automated check command is `bash .github/scripts/repository-checks.sh` (optionally with `<base-sha> <head-sha>`), introduced by F-05; it is not an application build or test suite.
+- Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands. The only implemented automated check command is `bash .github/scripts/repository-checks.sh` (optionally with `<base-sha> <head-sha>`), introduced by F-05; it is not an application build or test suite. F-03 introduced OpenTofu (1.10 or later); its credential-free checks are `tofu fmt -check -recursive infra`, and `tofu -chdir=<dir> init -backend=false` followed by `tofu -chdir=<dir> validate` for `infra/bootstrap` and `infra/dev`. CI does not run them.
 - Do not scaffold an application, install a toolchain, or add workflows unless the scoped issue explicitly requires it. F-05 Phase 1 is limited to repository checks; Phase 2 application gates and Phase 3 OpenTofu gates remain future work.
 - Add real commands to this file only after the corresponding toolchain exists, and identify the issue that introduced it.
 - Beyond the lightweight repository checks, verification means careful review of the actual changes and an honest report of what was and was not run.

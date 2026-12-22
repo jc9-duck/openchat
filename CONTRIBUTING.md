@@ -4,7 +4,7 @@ Thanks for your interest in OpenChat. This project is a proof of concept and edu
 
 ## Current stage
 
-OpenChat is being bootstrapped. The repository has a lightweight PR check for whitespace errors, unresolved conflict markers, and shell syntax. It does not yet contain the application, infrastructure, test framework, or application/infrastructure CI workflows described in planned documentation. Do not assume a command or directory exists until it is present in the repository.
+OpenChat is being bootstrapped. The repository has a lightweight PR check for whitespace errors, unresolved conflict markers, and shell syntax. OpenTofu configuration exists under [`infra/`](infra/README.md), but no AWS resources have been deployed. The repository does not yet contain the application, test framework, or application/infrastructure CI workflows described in planned documentation. Do not assume a command or directory exists until it is present in the repository.
 
 ## Start with an issue
 

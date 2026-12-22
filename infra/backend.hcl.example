@@ -1,0 +1,4 @@
+# Copy to infra/backend.hcl (ignored by Git) and set the values you used for
+# the bootstrap. Never put credentials in this file.
+bucket = "REPLACE-WITH-YOUR-STATE-BUCKET-NAME"
+region = "us-east-1"
