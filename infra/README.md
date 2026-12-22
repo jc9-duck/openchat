@@ -74,7 +74,7 @@ Run from a checkout of `main`, not from a feature worktree that will be removed:
    tofu plan   # expect no resources to add, change, or destroy
    ```
 
-7. `tofu init` writes `.terraform.lock.hcl` in each directory. Commit both files through a pull request so later runs use the same provider build.
+Each directory has a committed `.terraform.lock.hcl` that fixes the provider build. Commit any change to it through a pull request.
 
 ## Using a new checkout
 
