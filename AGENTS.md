@@ -4,7 +4,7 @@ Stable guidance for OpenCode sessions working in OpenChat. Keep this file focuse
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation and community files only. The application, infrastructure, test framework, CI/CD workflows, and `.opencode/` delivery configuration do not exist yet.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, and standalone PR-review tooling under `.opencode/`. The application, infrastructure, test framework, CI/CD workflows, and the full F-09 delivery-agent workflow do not exist yet.
 
 - Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands.
 - Do not scaffold an application, install a toolchain, or add workflows unless the scoped issue explicitly requires it.
