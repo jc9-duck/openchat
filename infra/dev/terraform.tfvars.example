@@ -2,3 +2,17 @@
 
 # Route 53 console > Hosted zones > jeffcooper.dev > Hosted zone ID.
 hosted_zone_id = "your-hosted-zone-id"
+
+# F-13 (Cognito). Leave commented out until you apply it; see infra/README.md.
+# Placeholders only here. Real values belong in terraform.tfvars or TF_VAR_*.
+#
+# enable_cognito        = true
+# cognito_domain_prefix = "your-login-prefix"
+# google_client_id      = "your-google-client-id"
+# google_client_secret  = "your-google-client-secret"
+# apple_services_id     = "your.apple.services.id"
+# apple_team_id         = "your-team-id"
+# apple_key_id          = "your-key-id"
+# apple_private_key     = <<-KEY
+#   paste-the-contents-of-your-p8-file
+# KEY

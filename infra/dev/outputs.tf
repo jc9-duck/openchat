@@ -17,3 +17,25 @@ output "site_url" {
   description = "Custom URL of the site."
   value       = "https://${var.site_domain_name}"
 }
+
+# F-13: public identifiers, not secrets. Null until enable_cognito is true.
+
+output "cognito_user_pool_id" {
+  description = "Cognito user pool ID."
+  value       = one(aws_cognito_user_pool.main[*].id)
+}
+
+output "cognito_app_client_id" {
+  description = "Public app client ID for the web app."
+  value       = one(aws_cognito_user_pool_client.web[*].id)
+}
+
+output "cognito_issuer_url" {
+  description = "Token issuer URL."
+  value       = one([for id in aws_cognito_user_pool.main[*].id : "https://cognito-idp.${var.aws_region}.amazonaws.com/${id}"])
+}
+
+output "cognito_hosted_ui_url" {
+  description = "Managed login domain. It does not resolve until F-14 allows sign-in."
+  value       = var.enable_cognito ? local.cognito_domain : null
+}
