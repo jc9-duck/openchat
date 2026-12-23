@@ -224,7 +224,7 @@ The session needs `cognito-idp` rights to create and manage the pool, app client
 
 Run `tofu -chdir=infra/dev plan` again afterwards and expect no changes. The provider-added `provider_details` keys are ignored, based on the AWS API's documented responses; this has not been checked against a real pool.
 
-### Public settings for the web app
+### Public outputs
 
 | Output | Meaning |
 | --- | --- |
@@ -232,8 +232,11 @@ Run `tofu -chdir=infra/dev plan` again afterwards and expect no changes. The pro
 | `cognito_app_client_id` | App client ID |
 | `cognito_issuer_url` | Token issuer, for validating tokens |
 | `cognito_hosted_ui_url` | Login domain (does not resolve until F-14) |
+| `cognito_idp_redirect_uri` | The `/oauth2/idpresponse` URL to register with Google and Apple (does not resolve until F-14) |
+| `cognito_callback_urls` | Application callback URLs on the app client |
+| `cognito_logout_urls` | Application sign-out return URLs on the app client |
 
-These identify the pool; they are not secrets.
+None of these is a secret. All are null while `enable_cognito` is `false`. Read one with `tofu -chdir=infra/dev output cognito_idp_redirect_uri` after an apply; before that, build the redirect URI from your prefix as described under [Prerequisites outside AWS](#prerequisites-outside-aws).
 
 ### Callback and sign-out URLs
 

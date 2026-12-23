@@ -39,3 +39,18 @@ output "cognito_hosted_ui_url" {
   description = "Managed login domain. It does not resolve until F-14 allows sign-in."
   value       = var.enable_cognito ? local.cognito_domain : null
 }
+
+output "cognito_idp_redirect_uri" {
+  description = "Redirect URI to register with Google and Apple. It does not resolve until F-14 allows sign-in."
+  value       = var.enable_cognito && local.cognito_domain != null ? "${local.cognito_domain}/oauth2/idpresponse" : null
+}
+
+output "cognito_callback_urls" {
+  description = "Application callback URLs configured on the app client."
+  value       = var.enable_cognito ? var.cognito_callback_urls : null
+}
+
+output "cognito_logout_urls" {
+  description = "Application sign-out return URLs configured on the app client."
+  value       = var.enable_cognito ? var.cognito_logout_urls : null
+}
