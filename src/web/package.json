@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.45",
+    "oauth4webapi": "^3.8.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

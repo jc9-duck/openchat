@@ -28,6 +28,8 @@ Read from AWS pricing on 2026-12-22; check again before applying. The Essentials
 
 **Allowlist (F-14).** The pre-sign-up function has no fixed charge. It runs once for each sign-up attempt, including each denied one, so anyone who reaches the login page can cause invocations and log lines; each is small and billed by use. Its log group keeps 14 days. The IAM role and policy have no charge. Nothing added is billed while idle.
 
+**Browser sign-in (F-15)** adds no AWS resource and no new charge. It changes the code of an existing CloudFront Function, and token refreshes by two users do not add monthly active users.
+
 API Gateway, also in the target design, is usage-based and will be added to the table with its resources.
 
 ## Budgets are not a spending cap

@@ -241,7 +241,11 @@ resource "aws_cloudfront_function" "security_headers" {
   comment = "Security headers for the OpenChat dev site"
   runtime = "cloudfront-js-2.0"
   publish = true
-  code    = file("${path.module}/functions/security-headers.js")
+
+  # F-15: the CSP lets the app reach the Cognito login domain, when there is one.
+  code = templatefile("${path.module}/functions/security-headers.js", {
+    login_origin = var.enable_cognito && local.cognito_domain != null ? local.cognito_domain : ""
+  })
 }
 
 # ---------------------------------------------------------------------------

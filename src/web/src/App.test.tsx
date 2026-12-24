@@ -5,11 +5,12 @@ import { expect, test, vi } from 'vitest'
 import { App } from './App'
 import { DEMO_MODEL_NAME, DEMO_REPLY, demoConversations } from './demo/fixtures'
 
+const account = { label: 'demo@example.com', onSignOut: () => {} }
 const [first, second] = demoConversations
 const messages = () => screen.getByRole('log', { name: 'Messages' })
 
 test('renders the labeled shell regions and the single model', () => {
-  render(<App />)
+  render(<App account={account} />)
 
   expect(screen.getByText('Demo data, no backend')).toBeInTheDocument()
   const list = screen.getByRole('navigation', { name: 'Conversations' })
@@ -22,7 +23,7 @@ test('renders the labeled shell regions and the single model', () => {
 
 test('switches conversations with the keyboard', async () => {
   const user = userEvent.setup()
-  render(<App />)
+  render(<App account={account} />)
 
   const target = screen.getByRole('button', { name: second.title })
   target.focus()
@@ -35,10 +36,11 @@ test('switches conversations with the keyboard', async () => {
 
 test('reaches every control in order with Tab', async () => {
   const user = userEvent.setup()
-  render(<App />)
+  render(<App account={account} />)
 
   const expected = [
     screen.getByRole('link', { name: 'Skip to message input' }),
+    screen.getByRole('button', { name: 'Sign out' }),
     screen.getByRole('button', { name: 'Conversations' }),
     screen.getByRole('button', { name: first.title }),
     screen.getByRole('button', { name: second.title }),
@@ -54,7 +56,7 @@ test('reaches every control in order with Tab', async () => {
 test('sends with Enter and answers locally without any network request', async () => {
   const fetchSpy = vi.spyOn(globalThis, 'fetch')
   const user = userEvent.setup()
-  render(<App />)
+  render(<App account={account} />)
 
   const input = screen.getByRole('textbox', { name: 'Message' })
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
@@ -68,7 +70,7 @@ test('sends with Enter and answers locally without any network request', async (
 
 test('toggles the conversation list and returns focus when it closes', async () => {
   const user = userEvent.setup()
-  render(<App />)
+  render(<App account={account} />)
   const toggle = screen.getByRole('button', { name: 'Conversations' })
 
   await user.click(toggle)
@@ -87,7 +89,7 @@ test('toggles the conversation list and returns focus when it closes', async () 
 
 // Color contrast needs real layout, so jsdom cannot check it.
 test('has no automatically detectable accessibility violations', async () => {
-  const { baseElement } = render(<App />)
+  const { baseElement } = render(<App account={account} />)
 
   const { violations } = await axe.run(baseElement, {
     rules: { 'color-contrast': { enabled: false } },
