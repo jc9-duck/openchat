@@ -180,7 +180,7 @@ Both providers need the login host `<prefix>.auth.us-east-1.amazoncognito.com`, 
 
 **Google Cloud** (Google Auth Platform):
 
-1. Configure the consent screen. While the app is in testing, add only the two demo accounts as test users.
+1. Configure the consent screen with audience **External**. Do not rely on its test user list to restrict access: Google [exempts apps that request only name, email, and profile](https://support.google.com/cloud/answer/15549945) from it. Access is restricted by the F-14 allowlist.
 2. Create an OAuth client of type **Web application**.
 3. Authorized JavaScript origin: `https://<login host>`. Authorized redirect URI: `https://<login host>/oauth2/idpresponse`.
 4. Keep the client ID and client secret.
