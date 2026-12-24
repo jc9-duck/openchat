@@ -20,7 +20,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 step "Checking the checkout and AWS session"
 
-for tool in git npm tofu aws curl; do
+for tool in git node npm tofu aws curl; do
   command -v "$tool" >/dev/null || die "$tool is not installed"
 done
 
@@ -39,12 +39,41 @@ git fetch --quiet origin main
 aws sts get-caller-identity >/dev/null ||
   die "no working AWS session; set AWS_PROFILE and run: aws sso login"
 
-step "Building the web app"
-(cd src/web && npm ci && npm run build)
-
-step "Planning"
+step "Reading public sign-in settings"
 tofu -chdir=infra/dev init -input=false -backend-config=../backend.hcl
 
+# The build needs the outputs of the last apply. They are public values, passed
+# only in the environment, so nothing account-specific is written to a file.
+outputs="$(tofu -chdir=infra/dev output -json)" || die "could not read OpenTofu outputs"
+output_value() {
+  printf '%s' "$outputs" | node -e '
+    const all = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+    process.stdout.write(all[process.argv[1]]?.value ?? "")
+  ' "$1"
+}
+
+login_url="$(output_value cognito_hosted_ui_url)"
+client_id="$(output_value cognito_app_client_id)"
+issuer="$(output_value cognito_issuer_url)"
+
+if [ -z "$login_url$client_id$issuer" ]; then
+  echo "WARNING: no Cognito outputs yet. This build will show \"Sign-in isn't set up\"."
+  echo "If this apply creates Cognito, run this script again afterwards."
+elif [ -z "$login_url" ] || [ -z "$client_id" ] || [ -z "$issuer" ]; then
+  die "only some Cognito outputs exist; finish the Cognito apply first (see infra/README.md)"
+fi
+
+step "Building the web app"
+(
+  cd src/web
+  npm ci
+  VITE_COGNITO_LOGIN_URL="$login_url" \
+    VITE_COGNITO_CLIENT_ID="$client_id" \
+    VITE_COGNITO_ISSUER="$issuer" \
+    npm run build
+)
+
+step "Planning"
 plan=deploy.tfplan
 # A saved plan can contain account details, so never leave it behind.
 trap 'rm -f "infra/dev/$plan"' EXIT

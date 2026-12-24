@@ -2,6 +2,7 @@
 // custom response headers policy, so the site's security headers are set here.
 // CloudFront does not run it for origin responses with status 400 or higher;
 // those get the managed SecurityHeadersPolicy attached to the distribution.
+// OpenTofu fills in login_origin (see frontend.tf), so this file is a template.
 function handler(event) {
   var response = event.response;
   var headers = response.headers;
@@ -10,10 +11,21 @@ function handler(event) {
   headers['x-content-type-options'] = { value: 'nosniff' };
   headers['x-frame-options'] = { value: 'DENY' };
   headers['referrer-policy'] = { value: 'strict-origin-when-cross-origin' };
-  // Deliberately narrow: no script, style, or connect restrictions until a full
-  // CSP has been tested against the running app.
+  // F-15: tokens live in the browser, so only this site's own scripts and
+  // styles may run, and the page may connect only to itself and the Cognito
+  // login domain. This limits injected script; it does not make XSS harmless.
   headers['content-security-policy'] = {
-    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+    value: [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self'",
+      "img-src 'self' data:",
+      "connect-src 'self' ${login_origin}",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "object-src 'none'",
+    ].join('; '),
   };
 
   return response;

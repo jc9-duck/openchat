@@ -1,6 +1,6 @@
 # OpenTofu configuration
 
-**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. No backend resources are deployed. The Cognito configuration (F-13) exists in code and **has not been applied**. The bootstrap steps below are needed only for a new account or a rebuild.
+**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) are in code and **not yet deployed**. No chat backend exists. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
@@ -109,9 +109,10 @@ aws sso login
 bash infra/deploy.sh
 ```
 
-[`deploy.sh`](deploy.sh) stops unless `main` is clean and matches `origin/main` and the AWS session works. It then builds the site, runs `init` and `plan`, and applies only after you type `yes`. It deletes the saved plan and checks that the site returns 200.
+[`deploy.sh`](deploy.sh) stops unless `main` is clean and matches `origin/main` and the AWS session works. It then runs `init`, reads the public sign-in settings from the OpenTofu outputs, builds the site with them, runs `plan`, and applies only after you type `yes`. It deletes the saved plan and checks that the site returns 200.
 
-- OpenTofu publishes whatever is in `dist`. If you run `tofu` directly instead of the script, build first and do not rebuild between `plan` and `apply`.
+- OpenTofu publishes whatever is in `dist`. If you run `tofu` directly instead of the script, build first and do not rebuild between `plan` and `apply`. A build without the [sign-in settings](../src/web/README.md#sign-in-settings) publishes a site nobody can sign in to, and so does a local `.env.local` pointing elsewhere, so prefer the script.
+- On a first Cognito apply there are no outputs yet: the script warns, and you run it a second time.
 - The first apply waits for certificate validation and for the distribution to deploy, which takes several minutes.
 - HTML is served with `no-cache`, so updates need no invalidation. Files under `assets/` are cached for a year under content-hashed names.
 - An update removes the previous hashed files. A tab left open keeps working from what it already loaded; if the app later splits code into lazy chunks, revisit this.
@@ -154,7 +155,7 @@ Also load the site in a browser and confirm the console shows no errors.
 
 ### Design decisions
 
-**Security.** The bucket is private (all public access blocked, ACLs disabled). Only this distribution, in this account, may read objects, and non-TLS requests are denied. CloudFront signs every origin request, redirects HTTP to HTTPS, and requires TLS 1.2 or later. Encryption at rest is SSE-S3; a KMS key would add a fixed charge to protect files that are public once served. Successful responses carry HSTS, `nosniff`, `X-Frame-Options: DENY`, a referrer policy, and a narrow CSP (`frame-ancestors`, `base-uri`, `object-src`). The Free plan does not allow a custom response headers policy, so a CloudFront Function (`dev/functions/security-headers.js`) sets these values. CloudFront does not run it for origin errors (status 400 and above); those get the managed `SecurityHeadersPolicy`, which has no CSP and uses `X-Frame-Options: SAMEORIGIN`. A full CSP is deferred until it can be tested against the app. The frontend has no runtime configuration and no secrets. No IAM users, roles, or keys are created.
+**Security.** The bucket is private (all public access blocked, ACLs disabled). Only this distribution, in this account, may read objects, and non-TLS requests are denied. CloudFront signs every origin request, redirects HTTP to HTTPS, and requires TLS 1.2 or later. Encryption at rest is SSE-S3; a KMS key would add a fixed charge to protect files that are public once served. Successful responses carry HSTS, `nosniff`, `X-Frame-Options: DENY`, a referrer policy, and a CSP that allows only the site's own scripts and styles and connections to itself and the Cognito login domain (F-15; until that is deployed, the live CSP covers only `frame-ancestors`, `base-uri`, and `object-src`). The Free plan does not allow a custom response headers policy, so a CloudFront Function (`dev/functions/security-headers.js`) sets these values. CloudFront does not run it for origin errors (status 400 and above); those get the managed `SecurityHeadersPolicy`, which has no CSP and uses `X-Frame-Options: SAMEORIGIN`. The frontend has three public build-time settings and no secrets. No IAM users, roles, or keys are created.
 
 **Logging.** CloudFront access logs are off: the site is static, and logs would store visitor IP addresses. The trade-off is no request-level record for investigating abuse. CloudTrail event history still records management changes.
 
@@ -248,29 +249,57 @@ The session needs rights for `cognito-idp`, `lambda`, `logs`, and creating and p
 
 Run `tofu -chdir=infra/dev plan` again afterwards and expect no changes.
 
-### Test sign-in (no sign-in UI until F-15)
+### Test sign-in locally
 
-Run on 2026-12-24: an approved account received a code and one user was created (`allow`); an unlisted account received `error=invalid_request` naming `PreSignUp`, and no user was created (`deny`, `not_on_allowlist`). An unverified email, a second approved account, and removing a user have not been tested live.
+Use one approved Google account and one that is not on the list. Run from your checkout of `main`, which holds the backend settings. To test a branch, set `web` to that worktree's `src/web`.
 
-You need one approved Google account and one that is not on the list. Before you start, open the user pool in the Cognito console and confirm **Users** is empty; delete anything you do not recognize.
+```bash
+export AWS_PROFILE=your-sso-profile
+aws sso login
+web=src/web
+tofu -chdir=infra/dev init -backend-config=../backend.hcl
+{
+  echo "VITE_COGNITO_LOGIN_URL=$(tofu -chdir=infra/dev output -raw cognito_hosted_ui_url)"
+  echo "VITE_COGNITO_CLIENT_ID=$(tofu -chdir=infra/dev output -raw cognito_app_client_id)"
+  echo "VITE_COGNITO_ISSUER=$(tofu -chdir=infra/dev output -raw cognito_issuer_url)"
+} > "$web/.env.local"
+(cd "$web" && npm ci && npm run dev)
+```
 
-1. Print a test URL:
+`init` run from `main` uses `main`'s configuration; it only reads outputs here. Then, in a private window with developer tools open and **Preserve log** on:
 
-   ```bash
-   cd infra/dev
-   client_id="$(tofu output -raw cognito_app_client_id)"
-   login="$(tofu output -raw cognito_hosted_ui_url)"
-   challenge="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
-   echo "$login/oauth2/authorize?client_id=$client_id&response_type=code&scope=openid+email+profile&identity_provider=Google&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fauth%2Fcallback&state=test&code_challenge_method=S256&code_challenge=$challenge"
-   ```
+1. Open <http://localhost:5173/>. Only the sign-in page shows.
+2. Choose **Sign in with Google** and use the approved account. You land on `/` with the chat shell and your email. The `authorize` request has `code_challenge_method=S256`, `state`, and `nonce`; the `token` request has a `code_verifier`.
+3. Reload. You stay signed in.
+4. Leave the tab open for 16 minutes. A second `token` request appears and you stay signed in.
+5. In developer tools, change the `openchat.auth.refresh-token` value in session storage to `x` and reload. The page says your session has ended.
+6. Sign in again, open a second tab, and sign in there. Choose **Sign out** in one tab. You see a `revoke` request, then `/logout`; both tabs show the sign-in page, and a reload stays signed out.
+7. Sign in with the unlisted account. The page says the account isn't allowed, with no Cognito error text, and the address is `/`.
+8. Open <http://localhost:5173/auth/callback?code=x&state=y>. The page says sign-in didn't complete.
 
-   The challenge is random and has no matching verifier, so the returned code cannot be exchanged for tokens.
+### Test sign-in on the live site
 
-2. **Approved.** Open the URL in a new private window and sign in with an approved account. The browser should land on `http://localhost:5173/auth/callback?code=...`. The page need not load (nothing has to be listening); only the address matters. **Users** now shows one `Google_...` user.
-3. **Denied.** Close that window, open the URL in a new private window, and sign in with the other account. The address should carry `error=` and an `error_description` mentioning `PreSignUp`, with no `code`. **Users** is unchanged.
-4. In CloudWatch Logs, `/aws/lambda/openchat-dev-pre-sign-up` should show one `allow` and one `deny` line. If the approved account is denied, the `reason` field says why.
+After the change is merged:
 
-Do not paste the callback address, user details, or your addresses into issues, PRs, or chat. The reason code is safe to share.
+```bash
+git switch main && git pull
+export AWS_PROFILE=your-sso-profile
+aws sso login
+source ~/.config/openchat/google-env.sh
+bash infra/deploy.sh
+```
+
+For the first F-15 deployment, expect the `security_headers` CloudFront function to change in place and the site files to be replaced. **Stop if the plan replaces or destroys the user pool or app client.**
+
+1. `curl -sSI https://openchat.jeffcooper.dev/auth/callback` returns 200, and its `content-security-policy` names `script-src 'self'` and your login domain under `connect-src`.
+2. Repeat local steps 1 to 8 against <https://openchat.jeffcooper.dev>. The browser console shows no Content Security Policy errors.
+3. Send a message and add several lines in the composer; the layout behaves as before.
+
+To back out, revert the change on `main` and run the script again.
+
+Do not paste callback addresses, tokens, user details, or your addresses into issues, PRs, or chat.
+
+**Earlier record (F-14, 2026-12-24, hand-built URL):** an approved account received a code and one user was created (`allow`); an unlisted account received `error=invalid_request` naming `PreSignUp`, and no user was created (`deny`, `not_on_allowlist`). An unverified email, a second approved account, and removing a user have not been tested live.
 
 ### Removing access
 
@@ -303,15 +332,11 @@ None of these is a secret. All are null while `enable_cognito` is `false`. Read 
 | Local development | `http://localhost:5173/auth/callback` | `http://localhost:5173/` |
 | Deployed | `https://openchat.jeffcooper.dev/auth/callback` | `https://openchat.jeffcooper.dev/` |
 
-Matching is exact, including the trailing slash. Override with `cognito_callback_urls` and `cognito_logout_urls`. `/auth/callback` is reserved for F-15; nothing handles it yet.
+Matching is exact, including the trailing slash. Override with `cognito_callback_urls` and `cognito_logout_urls`. The app handles `/auth/callback` (F-15). The `cloudfront.net` address is not registered, so sign-in works only on the custom domain. Cognito accepts any port on `localhost` callbacks.
 
-### Requirements for F-15
+### Browser sign-in (F-15)
 
-- Authorization code flow with PKCE: always send `code_challenge_method=S256`. Cognito verifies a challenge when one is sent but **does not require one**.
-- Send and check `state` and `nonce`.
-- Refresh through `/oauth2/token` and store the new refresh token each time (rotation).
-- On sign-out, revoke the refresh token, then redirect to `/logout` to clear the login cookie.
-- Decide and document where tokens are stored, including the XSS risk.
+The app uses the code flow with PKCE (S256), `state`, and `nonce`, rotates refresh tokens through `/oauth2/token`, and on sign-out revokes the refresh token and visits `/logout`. Cognito verifies a PKCE challenge when one is sent but **does not require one**, so this depends on the app. Token storage, refresh, and the XSS trade-off: [web README](../src/web/README.md#authentication).
 
 ### Security decisions
 

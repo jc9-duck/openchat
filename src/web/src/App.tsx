@@ -1,11 +1,12 @@
 import { AssistantRuntimeProvider } from '@assistant-ui/react'
 import { useRef, useState } from 'react'
+import type { Account } from './auth/AuthGate'
 import { ConversationList } from './components/ConversationList'
 import { ModelDisplay } from './components/ModelDisplay'
 import { Thread } from './components/Thread'
 import { useDemoRuntime } from './demo/useDemoRuntime'
 
-export function App() {
+export function App({ account }: { account: Account }) {
   const { runtime, activeTitle } = useDemoRuntime()
   // Only affects narrow screens; the list is always visible on wide ones.
   const [listOpen, setListOpen] = useState(false)
@@ -27,6 +28,12 @@ export function App() {
         <header className="header">
           <h1 className="brand">OpenChat</h1>
           <p className="demo-badge">Demo data, no backend</p>
+          <div className="account">
+            <span className="account-label">{account.label}</span>
+            <button type="button" className="button" onClick={account.onSignOut}>
+              Sign out
+            </button>
+          </div>
           <button
             ref={toggle}
             type="button"
