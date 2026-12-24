@@ -4,7 +4,7 @@ Stable guidance for coding-agent sessions working in OpenChat, whether they use 
 
 ## Bootstrap status
 
-**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, GitHub Actions workflows for repository checks and OpenTofu checks, and the F-03 OpenTofu configuration under `infra/` (remote-state bootstrap, and a `dev` root holding the F-12 static frontend), and the F-11 web shell under `src/web/` (React, Vite, TypeScript, assistant-ui, with Vitest smoke tests). The shell runs on local demo data: there is no backend, Jeff has bootstrapped the remote-state bucket; the static frontend is deployed at `openchat.jeffcooper.dev` (F-12), and no backend resources are deployed. It runs on the CloudFront Free plan with WAF.
+**OpenChat is being bootstrapped.** At this stage the repository contains documentation, community files, standalone PR-review tooling, F-09 delivery-agent configuration under `.opencode/`, GitHub Actions workflows for repository checks and OpenTofu checks, and the F-03 OpenTofu configuration under `infra/` (remote-state bootstrap, and a `dev` root holding the F-12 static frontend and the F-13 Cognito configuration), and the F-11 web shell under `src/web/` (React, Vite, TypeScript, assistant-ui, with Vitest smoke tests). The shell runs on local demo data: there is no backend, Jeff has bootstrapped the remote-state bucket; the static frontend is deployed at `openchat.jeffcooper.dev` (F-12), and no backend resources are deployed. It runs on the CloudFront Free plan with WAF. The F-13 Cognito configuration exists, but no Cognito resources have been deployed, and it creates no login domain until the F-14 sign-up allowlist exists.
 
 - Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands. The implemented commands are:
   - Repository checks (F-05): `bash .github/scripts/repository-checks.sh` (optionally with `<base-sha> <head-sha>`). Not an application build or test suite.
@@ -24,7 +24,7 @@ Stable design direction from the approved plan:
 
 - TypeScript end to end; React, Vite, and assistant-ui for the web client.
 - API Gateway REST response streaming to on-demand Node.js/TypeScript Lambda functions.
-- Cognito with Apple and Google federation; no application-managed passwords.
+- Cognito with Google federation (Apple deferred until there is a paid membership); no application-managed passwords.
 - DynamoDB for conversation metadata and private S3 objects for message bodies.
 - OpenTofu for infrastructure; GitHub Actions with OIDC to AWS for delivery.
 - A curated model catalog limited to reviewed open-weight models.
