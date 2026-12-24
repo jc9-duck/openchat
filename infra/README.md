@@ -170,7 +170,7 @@ Also load the site in a browser and confirm the console shows no errors.
 
 `dev/cognito.tf` defines a user pool (Essentials plan), a public app client, a Google identity provider, and the login domain. `dev/pre-sign-up.tf` defines the sign-up allowlist (F-14). Sign in with Apple is defined but off unless `enable_apple` is `true`; it is deferred (#125).
 
-**Applied so far:** the owner has applied the F-13 resources (pool, app client, Google provider), and a second plan showed no changes. **F-14 (allowlist, login domain, managed login style) is not applied yet.** It is all off unless `enable_cognito` is `true`.
+**Applied:** the owner applied the F-13 resources (pool, app client, Google provider) and then, on 2026-12-24, F-14 (allowlist, login domain, managed login style): 7 added, 1 changed, 0 destroyed, and a second plan showed no changes. It is all off unless `enable_cognito` is `true`.
 
 ### Sign-up allowlist (F-14)
 
@@ -249,6 +249,8 @@ The session needs rights for `cognito-idp`, `lambda`, `logs`, and creating and p
 Run `tofu -chdir=infra/dev plan` again afterwards and expect no changes.
 
 ### Test sign-in (no sign-in UI until F-15)
+
+Run on 2026-12-24: an approved account received a code and one user was created (`allow`); an unlisted account received `error=invalid_request` naming `PreSignUp`, and no user was created (`deny`, `not_on_allowlist`). An unverified email, a second approved account, and removing a user have not been tested live.
 
 You need one approved Google account and one that is not on the list. Before you start, open the user pool in the Cognito console and confirm **Users** is empty; delete anything you do not recognize.
 
