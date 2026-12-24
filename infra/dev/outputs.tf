@@ -36,12 +36,12 @@ output "cognito_issuer_url" {
 }
 
 output "cognito_hosted_ui_url" {
-  description = "Managed login domain. It does not resolve until F-14 allows sign-in."
+  description = "Managed login domain."
   value       = var.enable_cognito ? local.cognito_domain : null
 }
 
 output "cognito_idp_redirect_uri" {
-  description = "Redirect URI to register with Google and Apple. It does not resolve until F-14 allows sign-in."
+  description = "Redirect URI to register with Google and Apple."
   value       = var.enable_cognito && local.cognito_domain != null ? "${local.cognito_domain}/oauth2/idpresponse" : null
 }
 

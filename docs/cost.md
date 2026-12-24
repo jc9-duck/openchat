@@ -11,7 +11,8 @@ What OpenChat is expected to be charged for. **The OpenTofu state bucket and the
 | [Bedrock tokens](https://aws.amazon.com/bedrock/pricing/) | Input and output tokens, by model | Usage | On-demand only, one model, bounded context and output length |
 | [CloudFront](https://aws.amazon.com/cloudfront/pricing/) | Free flat-rate plan: no monthly charge and no overage charges | **Fixed** (USD 0) | 1 million requests and 100 GB a month; cache hashed static assets, compression |
 | CloudFront Functions | Included in the Free plan | Usage (covered) | Two small functions |
-| [Cognito user pool](https://aws.amazon.com/cognito/pricing/) | Monthly active users (Essentials plan). Defined in code, not deployed | Usage | Two users, far inside the free tier; no SMS, email, or Plus features |
+| [Cognito user pool](https://aws.amazon.com/cognito/pricing/) | Monthly active users (Essentials plan) | Usage | Two users, far inside the free tier; no SMS, email, or Plus features |
+| [Lambda](https://aws.amazon.com/lambda/pricing/) | Requests and duration. One pre-sign-up function (F-14), not yet deployed | Usage | 128 MB, arm64, runs only when a user is first created or denied; no provisioned concurrency |
 | [S3](https://aws.amazon.com/s3/pricing/) | Storage and requests (site assets, message bodies, OpenTofu state) | Usage | Lifecycle rules for old object versions |
 | [DynamoDB on-demand](https://aws.amazon.com/dynamodb/pricing/) | Read and write requests, storage | Usage | On-demand capacity, no provisioned throughput |
 | [CloudWatch Logs](https://aws.amazon.com/cloudwatch/pricing/) | Log ingestion and retention | Usage | Explicit retention period on every log group; no prompt or completion logging |
@@ -19,13 +20,15 @@ What OpenChat is expected to be charged for. **The OpenTofu state bucket and the
 | [AWS WAF](https://aws.amazon.com/waf/pricing/) | One web ACL and one rate-based rule | Covered by the CloudFront Free plan | Billed separately if the plan is not in place (see below) |
 | Any always-on resource (NAT gateway, EC2, containers, load balancer, provisioned concurrency) | Hourly, even when idle | **Fixed** | **Avoid.** Needs an explicit, reviewed decision |
 
-## Sign-in (F-13)
+## Sign-in (F-13, F-14)
 
 Read from AWS pricing on 2026-12-22; check again before applying. The Essentials plan has an indefinite free tier of 10,000 monthly active users a month for direct and social sign-in, per account or organization. Google and Apple are social providers, so two users are expected to cost USD 0. The plan is needed for managed login and refresh token rotation. The `amazoncognito.com` prefix domain has no separate charge; there is no custom domain.
 
 **Outside AWS:** Sign in with Apple is off and deferred, so it costs nothing today. Turning it on needs an [Apple Developer Program](https://developer.apple.com/programs/) membership, a fixed USD 99 a year (price varies by region), if the owner does not already have one. The Google OAuth client is not expected to cost anything.
 
-API Gateway and Lambda, also in the target design, are usage-based and will be added to the table with their resources.
+**Allowlist (F-14).** The pre-sign-up function has no fixed charge. It runs once for each sign-up attempt, including each denied one, so anyone who reaches the login page can cause invocations and log lines; each is small and billed by use. Its log group keeps 14 days. The IAM role and policy have no charge. Nothing added is billed while idle.
+
+API Gateway, also in the target design, is usage-based and will be added to the table with its resources.
 
 ## Budgets are not a spending cap
 
