@@ -89,6 +89,25 @@ variable "cognito_logout_urls" {
   }
 }
 
+variable "allowed_sign_in_emails" {
+  description = "Google addresses that may create a user: one or two. Personal data: set only in the ignored terraform.tfvars or TF_VAR_allowed_sign_in_emails."
+  type        = set(string)
+  default     = null
+  sensitive   = true
+
+  validation {
+    condition = var.allowed_sign_in_emails == null ? true : (
+      length(var.allowed_sign_in_emails) >= 1 &&
+      length(var.allowed_sign_in_emails) <= 2 &&
+      alltrue([
+        for email in var.allowed_sign_in_emails :
+        can(regex("^[!-~]+@[!-~]+$", email)) && !can(regex("@example\\.(com|net|org)$", lower(email)))
+      ])
+    )
+    error_message = "Give one or two real email addresses, without spaces or the example placeholders."
+  }
+}
+
 variable "google_client_id" {
   description = "Google Cloud OAuth web client ID."
   type        = string

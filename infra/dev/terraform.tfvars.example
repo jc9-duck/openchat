@@ -11,6 +11,10 @@ hosted_zone_id = "your-hosted-zone-id"
 # google_client_id      = "your-google-client-id"
 # google_client_secret  = "your-google-client-secret"
 #
+# F-14: the one or two Google accounts that may sign in. Personal data: real
+# addresses only in your ignored terraform.tfvars, never in Git.
+# allowed_sign_in_emails = ["first-user@example.com", "second-user@example.com"]
+#
 # Sign in with Apple is optional and needs a paid Apple Developer membership.
 # enable_apple          = true
 # apple_services_id     = "your.apple.services.id"

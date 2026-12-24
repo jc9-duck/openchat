@@ -1,14 +1,14 @@
 # F-13: Cognito user pool with Google federation. Sign in with Apple is defined
 # but off unless enable_apple is true.
 #
-# Deny by default: managed login is served only from the user pool domain, and
-# the domain is not created while local.sign_in_allowed is false. Cognito creates
-# a user for any Google or Apple account that completes a federated sign-in, so
-# F-14 must add the two-identity pre-sign-up allowlist in the same change that
-# sets this to true.
+# Deny by default: Cognito creates a user for any Google or Apple account that
+# completes a federated sign-in, so the pool's pre-sign-up trigger
+# (pre-sign-up.tf) allows only the approved Google identities. The login domain
+# exists only while local.sign_in_allowed is true. Setting it to false and
+# applying closes sign-in.
 
 locals {
-  sign_in_allowed = false
+  sign_in_allowed = true
 
   cognito_count  = var.enable_cognito ? 1 : 0
   sign_in_count  = var.enable_cognito && local.sign_in_allowed ? 1 : 0
@@ -43,6 +43,10 @@ resource "aws_cognito_user_pool" "main" {
     case_sensitive = false
   }
 
+  lambda_config {
+    pre_sign_up = aws_lambda_function.pre_sign_up[0].arn
+  }
+
   lifecycle {
     # The user's sub is the tenant identifier; recreating the pool changes it.
     # This also fails the plan if enable_cognito is turned off by accident.
@@ -57,6 +61,11 @@ resource "aws_cognito_user_pool" "main" {
         ] : value != null
       ])
       error_message = "enable_cognito needs cognito_domain_prefix and every google_* variable (see infra/README.md)."
+    }
+
+    precondition {
+      condition     = var.allowed_sign_in_emails != null
+      error_message = "enable_cognito needs allowed_sign_in_emails (see infra/README.md)."
     }
 
     precondition {
@@ -202,6 +211,9 @@ resource "aws_cognito_user_pool_domain" "main" {
   domain                = var.cognito_domain_prefix
   user_pool_id          = aws_cognito_user_pool.main[0].id
   managed_login_version = 2
+
+  # Login must not open before Cognito can call the allowlist.
+  depends_on = [aws_lambda_permission.pre_sign_up]
 }
 
 # Managed login shows no page for a client that has no branding style.
