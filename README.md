@@ -38,7 +38,7 @@ The repository is in its bootstrap phase:
 - F-05 adds repository, application (Phase 2), and credential-free OpenTofu (Phase 3) PR checks. Deployment pipelines are delivered by later issues.
 - F-11 adds the [web shell](src/web/README.md) with demo data.
 - F-12 adds the static frontend infrastructure to the `dev` root; the owner deployed it on 2026-12-22. A follow-up moved it to the CloudFront Free plan with WAF, applied the same day.
-- F-13 adds [Cognito configuration](infra/README.md#sign-in-f-13-cognito-with-google-and-apple) for Google and Apple sign-in. It is not deployed, and login stays closed until the F-14 allowlist.
+- F-13 adds [Cognito configuration](infra/README.md#sign-in-f-13-cognito-with-google-apple-optional) for Google sign-in (Apple is optional and deferred). It is not deployed, and login stays closed until the F-14 allowlist.
 - F-03 adds the OpenTofu state bootstrap and `dev` root; see the [OpenTofu runbook](infra/README.md) for the manual steps and credential-free checks. The remote-state bucket has been bootstrapped.
 - The automated PR checks are `bash .github/scripts/repository-checks.sh`, the [web application commands](src/web/README.md#commands), and the OpenTofu checks in the [runbook](infra/README.md#credential-free-checks). None deploys anything; do not infer additional commands from the planned architecture.
 
@@ -47,7 +47,7 @@ The repository is in its bootstrap phase:
 Infrastructure as code does not cover everything. Expect to do a few one-time steps in web consoles:
 
 - **Google sign-in:** you create the consent screen and the web OAuth client in Google Cloud. We found no OpenTofu resource for them.
-- **Apple sign-in:** you create the identifiers and key in the Apple Developer portal.
+- **Apple sign-in** (optional, paid membership): you create the identifiers and key in the Apple Developer portal.
 - **Amazon Bedrock:** depending on the model, you may have to accept a license or AWS Marketplace agreement, or submit a use-case form, before first use. See [model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html).
 
 This is not a click-by-click guide, because these screens change. Follow each provider's current documentation, and see the [OpenTofu runbook](infra/README.md) for the values OpenChat needs.

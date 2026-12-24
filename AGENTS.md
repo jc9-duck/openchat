@@ -24,7 +24,7 @@ Stable design direction from the approved plan:
 
 - TypeScript end to end; React, Vite, and assistant-ui for the web client.
 - API Gateway REST response streaming to on-demand Node.js/TypeScript Lambda functions.
-- Cognito with Apple and Google federation; no application-managed passwords.
+- Cognito with Google federation (Apple deferred until there is a paid membership); no application-managed passwords.
 - DynamoDB for conversation metadata and private S3 objects for message bodies.
 - OpenTofu for infrastructure; GitHub Actions with OIDC to AWS for delivery.
 - A curated model catalog limited to reviewed open-weight models.

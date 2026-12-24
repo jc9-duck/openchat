@@ -37,6 +37,12 @@ variable "enable_cognito" {
   default     = false
 }
 
+variable "enable_apple" {
+  description = "Also create the Sign in with Apple provider. Needs a paid Apple Developer Program membership."
+  type        = bool
+  default     = false
+}
+
 variable "cognito_domain_prefix" {
   description = "Prefix of the Cognito login domain, unique across the Region. Google and Apple redirect to it."
   type        = string

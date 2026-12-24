@@ -166,9 +166,9 @@ Also load the site in a browser and confirm the console shows no errors.
 
 **Performance and sustainability.** Compression, edge caching, and HTTP/3 are on, and nothing runs while idle. `PriceClass_All` uses every edge location; under the flat rate this adds no charge.
 
-## Sign-in (F-13): Cognito with Google and Apple
+## Sign-in (F-13): Cognito with Google (Apple optional)
 
-`dev/cognito.tf` defines a user pool (Essentials plan), a public app client, and Google and Sign in with Apple identity providers. **None of it has been applied.** It is off unless `enable_cognito` is `true`, so a frontend deployment needs no identity credentials.
+`dev/cognito.tf` defines a user pool (Essentials plan), a public app client, and a Google identity provider. Sign in with Apple is also defined, but off unless `enable_apple` is `true`; it has been deferred because it needs a paid membership. **None of it has been applied.** It is off unless `enable_cognito` is `true`, so a frontend deployment needs no identity credentials.
 
 > **No real sign-ins until F-14.** Cognito creates a user for any Google or Apple account that completes a federated sign-in; admin-only sign-up does not stop it. So the login domain and its managed login style are not created: `local.sign_in_allowed` in `cognito.tf` is `false`. F-14 adds the two-identity pre-sign-up allowlist and sets it to `true` in the same change. Do not change it on its own, and do not add the domain in the console.
 
@@ -185,7 +185,7 @@ Both providers need the login host `<prefix>.auth.us-east-1.amazoncognito.com`, 
 3. Authorized JavaScript origin: `https://<login host>`. Authorized redirect URI: `https://<login host>/oauth2/idpresponse`.
 4. Keep the client ID and client secret.
 
-**Apple Developer** (needs a paid Apple Developer Program membership):
+**Apple Developer** (optional; only with `enable_apple = true`, and needs a paid Apple Developer Program membership):
 
 1. Create an App ID with **Sign in with Apple** enabled.
 2. Create a Services ID. Configure Sign in with Apple on it with the domain `<login host>` and the return URL `https://<login host>/oauth2/idpresponse`.
@@ -201,6 +201,7 @@ Put these in the ignored `infra/dev/terraform.tfvars`, or export each as `TF_VAR
 | `enable_cognito` | `true` |
 | `cognito_domain_prefix` | Your login prefix (not secret) |
 | `google_client_id`, `google_client_secret` | From the Google OAuth client |
+| `enable_apple` | `true` only if you set up Apple; the `apple_*` values are needed only then |
 | `apple_services_id`, `apple_team_id`, `apple_key_id` | From Apple Developer |
 | `apple_private_key` | Contents of the `.p8` file |
 
@@ -257,7 +258,7 @@ Matching is exact, including the trailing slash. Override with `cognito_callback
 
 ### Security decisions
 
-- **No local passwords.** The client lists only `Google` and `SignInWithApple`. The `SignUp` API is disabled. The only direct auth flow left on the client is custom auth, which cannot succeed without challenge Lambdas; this avoids Cognito's default of enabling password flows.
+- **No local passwords.** The client lists only `Google`, plus `SignInWithApple` when enabled. The `SignUp` API is disabled. The only direct auth flow left on the client is custom auth, which cannot succeed without challenge Lambdas; this avoids Cognito's default of enabling password flows.
 - **Public client.** No client secret, code grant only, no implicit grant. Scopes are `openid`, `email`, `profile`.
 - **No account linking.** A person using both Google and Apple gets two users. Nothing links them by email, and Apple's private relay address is not a stable public email.
 - **Tokens.** Access and ID tokens last 15 minutes; a refresh token lasts 7 days from sign-in, rotates on each use (10-second retry window), and can be revoked. A service that checks tokens locally accepts a revoked access token until it expires.

@@ -10,6 +10,9 @@ hosted_zone_id = "your-hosted-zone-id"
 # cognito_domain_prefix = "your-login-prefix"
 # google_client_id      = "your-google-client-id"
 # google_client_secret  = "your-google-client-secret"
+#
+# Sign in with Apple is optional and needs a paid Apple Developer membership.
+# enable_apple          = true
 # apple_services_id     = "your.apple.services.id"
 # apple_team_id         = "your-team-id"
 # apple_key_id          = "your-key-id"

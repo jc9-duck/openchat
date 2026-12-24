@@ -23,7 +23,7 @@ What OpenChat is expected to be charged for. **The OpenTofu state bucket and the
 
 Read from AWS pricing on 2026-12-22; check again before applying. The Essentials plan has an indefinite free tier of 10,000 monthly active users a month for direct and social sign-in, per account or organization. Google and Apple are social providers, so two users are expected to cost USD 0. The plan is needed for managed login and refresh token rotation. The `amazoncognito.com` prefix domain has no separate charge; there is no custom domain.
 
-**Outside AWS:** Sign in with Apple needs an [Apple Developer Program](https://developer.apple.com/programs/) membership, a fixed USD 99 a year (price varies by region), if the owner does not already have one. The Google OAuth client is not expected to cost anything.
+**Outside AWS:** Sign in with Apple is off and deferred, so it costs nothing today. Turning it on needs an [Apple Developer Program](https://developer.apple.com/programs/) membership, a fixed USD 99 a year (price varies by region), if the owner does not already have one. The Google OAuth client is not expected to cost anything.
 
 API Gateway and Lambda, also in the target design, are usage-based and will be added to the table with their resources.
 

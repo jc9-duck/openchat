@@ -1,4 +1,5 @@
-# F-13: Cognito user pool with Google and Sign in with Apple federation.
+# F-13: Cognito user pool with Google federation. Sign in with Apple is defined
+# but off unless enable_apple is true.
 #
 # Deny by default: managed login is served only from the user pool domain, and
 # the domain is not created while local.sign_in_allowed is false. Cognito creates
@@ -11,6 +12,7 @@ locals {
 
   cognito_count  = var.enable_cognito ? 1 : 0
   sign_in_count  = var.enable_cognito && local.sign_in_allowed ? 1 : 0
+  apple_count    = var.enable_cognito && var.enable_apple ? 1 : 0
   cognito_domain = var.cognito_domain_prefix == null ? null : "https://${var.cognito_domain_prefix}.auth.${var.aws_region}.amazoncognito.com"
 }
 
@@ -52,13 +54,21 @@ resource "aws_cognito_user_pool" "main" {
           var.cognito_domain_prefix,
           var.google_client_id,
           var.google_client_secret,
+        ] : value != null
+      ])
+      error_message = "enable_cognito needs cognito_domain_prefix and every google_* variable (see infra/README.md)."
+    }
+
+    precondition {
+      condition = !var.enable_apple || alltrue([
+        for value in [
           var.apple_services_id,
           var.apple_team_id,
           var.apple_key_id,
           var.apple_private_key,
         ] : value != null
       ])
-      error_message = "enable_cognito needs cognito_domain_prefix and every google_* and apple_* variable (see infra/README.md)."
+      error_message = "enable_apple needs every apple_* variable (see infra/README.md)."
     }
   }
 }
@@ -98,13 +108,13 @@ resource "aws_cognito_identity_provider" "google" {
 
 # A new Apple key ID replaces the provider, which sends the new private key.
 resource "terraform_data" "apple_key_id" {
-  count = local.cognito_count
+  count = local.apple_count
 
   input = var.apple_key_id
 }
 
 resource "aws_cognito_identity_provider" "apple" {
-  count = local.cognito_count
+  count = local.apple_count
 
   user_pool_id  = aws_cognito_user_pool.main[0].id
   provider_name = "SignInWithApple"
@@ -157,10 +167,10 @@ resource "aws_cognito_user_pool_client" "web" {
   logout_urls                          = var.cognito_logout_urls
 
   # No "COGNITO" entry: local sign-in is not offered.
-  supported_identity_providers = [
-    aws_cognito_identity_provider.google[0].provider_name,
-    aws_cognito_identity_provider.apple[0].provider_name,
-  ]
+  supported_identity_providers = concat(
+    [aws_cognito_identity_provider.google[0].provider_name],
+    aws_cognito_identity_provider.apple[*].provider_name,
+  )
 
   # Leaving this empty would enable password (SRP) sign-in. Custom auth cannot
   # succeed without challenge triggers, and there are none. Refresh token
