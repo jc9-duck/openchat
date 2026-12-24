@@ -42,6 +42,16 @@ The repository is in its bootstrap phase:
 - F-03 adds the OpenTofu state bootstrap and `dev` root; see the [OpenTofu runbook](infra/README.md) for the manual steps and credential-free checks. The remote-state bucket has been bootstrapped.
 - The automated PR checks are `bash .github/scripts/repository-checks.sh`, the [web application commands](src/web/README.md#commands), and the OpenTofu checks in the [runbook](infra/README.md#credential-free-checks). None deploys anything; do not infer additional commands from the planned architecture.
 
+## Some setup is by hand
+
+Infrastructure as code does not cover everything. Expect to do a few one-time steps in web consoles:
+
+- **Google sign-in:** you create the consent screen and the web OAuth client in Google Cloud. We found no OpenTofu resource for them.
+- **Apple sign-in:** you create the identifiers and key in the Apple Developer portal.
+- **Amazon Bedrock:** depending on the model, you may have to accept a license or AWS Marketplace agreement, or submit a use-case form, before first use. See [model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html).
+
+This is not a click-by-click guide, because these screens change. Follow each provider's current documentation, and see the [OpenTofu runbook](infra/README.md) for the values OpenChat needs.
+
 ## Planned architecture
 
 This is the target design, subject to verification and architecture decision records as implementation proceeds. It is **not** a description of running infrastructure.
