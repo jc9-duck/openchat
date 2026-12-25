@@ -248,14 +248,17 @@ resource "aws_api_gateway_integration_response" "options" {
 }
 
 # DEFAULT_4XX covers 401 and throttling; DEFAULT_5XX covers integration errors.
+# The Cognito authorizer answers a token with a bad signature as ACCESS_DENIED,
+# which is 403 unless overridden. Every refused token gets 401.
 resource "aws_api_gateway_gateway_response" "cors" {
   for_each = {
-    for pair in setproduct(keys(local.apis), ["DEFAULT_4XX", "DEFAULT_5XX"]) :
+    for pair in setproduct(keys(local.apis), ["ACCESS_DENIED", "DEFAULT_4XX", "DEFAULT_5XX"]) :
     "${pair[0]}/${pair[1]}" => { api = pair[0], type = pair[1] }
   }
 
   rest_api_id   = aws_api_gateway_rest_api.main[each.value.api].id
   response_type = each.value.type
+  status_code   = each.value.type == "ACCESS_DENIED" ? "401" : null
 
   response_parameters = {
     "gatewayresponse.header.Access-Control-Allow-Origin" = "'${local.apis[each.value.api].origin}'"

@@ -13,7 +13,7 @@ Node.js 22 LTS. Run from `src/api`: `npm ci`, `npm run lint`, `npm run typecheck
 
 ## How a request is checked
 
-1. API Gateway's Cognito authorizer checks the token's signature, issuer, and expiry, and, because the method requires the `openid` scope, that it is an access token. Failures are answered with 401 and never reach a function.
+1. API Gateway's Cognito authorizer checks the token's signature, issuer, and expiry, and, because the method requires the `openid` scope, that it is an access token. Failures are answered with 401 and never reach a function. The authorizer reports some of them, such as a bad signature, as access denied (403 by default), so the API overrides that gateway response to 401.
 2. AWS does not document a client ID check for access tokens, so [`claims.ts`](src/claims.ts) requires `client_id` to be this app's client, `token_use` to be `access`, and a `sub`. Otherwise it answers 401.
 3. Identity comes only from those claims. Nothing in headers, query, or body names a user.
 
