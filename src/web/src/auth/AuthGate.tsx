@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { GoogleSignInButton } from './GoogleSignInButton'
 import type { AuthSession, AuthState, Notice } from './session'
 
 export interface Account {
@@ -64,9 +65,7 @@ function SessionGate({ session, children }: { session: AuthSession; children: (a
         </p>
       )}
       <p>Access is limited to approved demo accounts.</p>
-      <button type="button" className="button button-primary" onClick={() => void session.signIn()}>
-        Sign in with Google
-      </button>
+      <GoogleSignInButton onClick={() => void session.signIn()} />
     </SignInPage>
   )
 }

@@ -1,0 +1,45 @@
+/*
+ * Google's "Sign in with Google" branding guidelines, web, light and dark themes,
+ * rectangular: https://developers.google.com/identity/branding-guidelines
+ * Change these values only to follow that page. The focus ring is the app's own.
+ */
+
+/* Google Sans Medium, subset to the button text (SIL OFL 1.1, fonts/OFL.txt).
+   Self-hosted; ?no-inline because the CSP does not allow data: fonts. */
+@font-face {
+  font-family: 'Google Sans Sign-In';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/google-sans-500-signin.woff2?no-inline') format('woff2');
+}
+
+.google-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  /* 12px at each side, counting the 1px inside stroke. */
+  padding: 9px 11px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1f1f1f;
+  font-family: 'Google Sans Sign-In', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.google-g {
+  flex: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .google-button {
+    border-color: #8e918f;
+    background: #131314;
+    color: #e3e3e3;
+  }
+}
