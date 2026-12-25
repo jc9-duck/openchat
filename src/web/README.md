@@ -1,6 +1,6 @@
 # OpenChat web shell
 
-A React, Vite, and TypeScript chat layout built on [assistant-ui](https://github.com/assistant-ui/assistant-ui) primitives (F-11), behind Google sign-in through Cognito (F-15). The chat itself runs on demo data: there is no backend or model, and no messages are stored. The site is at <https://openchat.jeffcooper.dev>; [`infra/`](../../infra/README.md#static-frontend-f-12) publishes the `npm run build` output. F-15 is in code and reaches the site at the next deployment.
+A React, Vite, and TypeScript chat layout built on [assistant-ui](https://github.com/assistant-ui/assistant-ui) primitives (F-11), behind Google sign-in through Cognito (F-15). The chat itself runs on demo data: there is no backend or model, and no messages are stored. The site is at <https://openchat.jeffcooper.dev>; [`infra/`](../../infra/README.md#static-frontend-f-12) publishes the `npm run build` output.
 
 ## Requirements
 
