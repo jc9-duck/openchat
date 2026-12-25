@@ -1,0 +1,8 @@
+{
+  "id": "nvidia.nemotron-super-3-120b",
+  "name": "NVIDIA Nemotron 3 Super 120B",
+  "provider": "NVIDIA",
+  "license": "NVIDIA Nemotron Open Model License (2025-12-15)",
+  "licenseUrl": "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-nemotron-open-model-license/",
+  "additionalModelRequestFields": { "reasoning_effort": "none" }
+}

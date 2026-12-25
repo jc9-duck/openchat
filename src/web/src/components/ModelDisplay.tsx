@@ -1,11 +1,10 @@
-import { DEMO_MODEL_NAME } from '../demo/fixtures'
+import model from '../../../../config/model.json'
 
-/** A single model is shown; selection stays hidden until a second is approved. */
+/** The server chooses the model; this only names it. */
 export function ModelDisplay() {
   return (
     <p className="model">
-      <span className="model-label">Model</span> {DEMO_MODEL_NAME}{' '}
-      <span className="model-status">(planned, not connected)</span>
+      <span className="model-label">Model</span> {model.name}
     </p>
   )
 }

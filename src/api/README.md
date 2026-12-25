@@ -1,15 +1,16 @@
 # OpenChat API functions
 
-The Lambda functions behind the REST API (F-16, F-17). Infrastructure: [`infra/dev/api.tf`](../../infra/dev/api.tf); runbook: [`infra/README.md`](../../infra/README.md#base-api-f-16-f-17).
+The Lambda functions behind the REST API (F-16, F-17, F-29). Infrastructure: [`infra/dev/api.tf`](../../infra/dev/api.tf) and [`chat.tf`](../../infra/dev/chat.tf); runbook: [`infra/README.md`](../../infra/README.md#base-api-f-16-f-17).
 
 | Route | Authorization | Answer |
 | --- | --- | --- |
 | `GET /health` | None | `{"status":"ok"}` |
 | `GET /me` | Cognito access token | `{"sub":"..."}`, the caller's tenant identifier and nothing else |
+| `POST /chat` | Cognito access token | The model's reply, streamed (see [Chat](#chat)) |
 
 ## Commands
 
-Node.js 22 LTS. Run from `src/api`: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. The build writes one bundled ES module per function to `dist/`, which OpenTofu zips. There are no runtime dependencies.
+Node.js 22 LTS. Run from `src/api`: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. The build writes one bundled ES module per function to `dist/`, which OpenTofu zips. The chat function bundles the AWS SDK clients for Bedrock and DynamoDB; the others have no dependencies.
 
 ## How a request is checked
 
@@ -19,8 +20,40 @@ Node.js 22 LTS. Run from `src/api`: `npm ci`, `npm run lint`, `npm run typecheck
 
 A locally verified token stays valid until it expires (15 minutes), even if it was revoked at Cognito in the meantime.
 
-Responses carry `Access-Control-Allow-Origin` from the API's stage variable, never from the request. Functions log only a fixed reason when they refuse a caller.
+Responses carry `Access-Control-Allow-Origin` from the API's stage variable, never from the request. Functions log only fixed codes: never a prompt, a reply, a token, a claim, or an error message from AWS.
+
+## Chat
+
+Request body, and nothing else is accepted (no model, system prompt, or token limit):
+
+```json
+{ "messages": [{ "role": "user", "content": "Hello" }] }
+```
+
+Turns start and end with the user and alternate. At most 20 messages, 4,000 characters for a user message, 8,000 for an assistant one, and 32 KB in all. Nothing is stored: the browser resends recent turns, so a user could alter earlier "assistant" text. That affects only their own chat.
+
+Success is status 200 with `application/x-ndjson`, one JSON object per line:
+
+| Line | Meaning |
+| --- | --- |
+| `{"type":"delta","text":"..."}` | The next piece of the reply |
+| `{"type":"done","stopReason":"..."}` | The reply finished |
+| `{"type":"error","code":"..."}` | It failed partway; the status is already 200 |
+
+A stream with neither `done` nor `error` is broken. A failure before the reply starts is an error status with `{"code":"..."}`:
+
+| Status | Codes |
+| --- | --- |
+| 400 | `invalid_request` |
+| 401 | `unauthorized` (API Gateway's own 401 and 429 carry `message`, not `code`) |
+| 429 | `day_limit`, `month_limit`, `throttled` |
+| 500, 502 | `failed`, `access_denied`, `broken` |
+| 503, 504 | `disabled`, `unavailable`, `timeout` |
+
+Order of work: check the caller, then whether chat is on, then the body; count the chat in DynamoDB ([`usage.ts`](src/chat/usage.ts)); then call Bedrock `ConverseStream` ([`model.ts`](src/chat/model.ts)). If the count cannot be written, the model is not called. Reasoning output is discarded.
+
+**Stop does not stop the model.** Lambda does not interrupt a streaming function when the client disconnects, so generation can continue, and be billed, up to the output limit. A stopped chat also counts toward the cap.
 
 ## Adding a route
 
-Add the handler in `src/`, its name in [`build.mjs`](build.mjs), and an entry in `local.api_routes` in `api.tf`. Routes are `GET`; another method or a streaming integration (F-30) also needs that map extended.
+Add the handler in `src/`, its name in [`build.mjs`](build.mjs), and an entry in `local.api_routes` in `api.tf`, which sets the method, authorization, streaming, size, and timeout.

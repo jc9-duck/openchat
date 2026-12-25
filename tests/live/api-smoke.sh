@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live checks of a deployed API: health, 401s, and CORS. Run by the repository
+# Live checks of a deployed API: health, 401s, and CORS. It never calls the model. Run by the repository
 # owner. It asks for an access token without echoing it; the token is never
 # printed, saved, or put on a command line. Press Enter to skip that check.
 #
@@ -41,6 +41,10 @@ request GET /me "$origin" -H 'Authorization: Bearer not-a-token'
 check "invalid token" 401
 request OPTIONS /me "$origin" -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: authorization'
 check "preflight" 200
+request POST /chat "$origin" -H 'Content-Type: application/json' --data '{}'
+check "chat without a token" 401
+request OPTIONS /chat "$origin" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type'
+check "chat preflight" 200
 # A foreign origin is never echoed, so a browser blocks it.
 request GET /me https://evil.example
 check "foreign origin is not echoed" 401

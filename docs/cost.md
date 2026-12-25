@@ -1,6 +1,6 @@
 # Cost inventory
 
-What OpenChat is expected to be charged for. **The OpenTofu state bucket, static frontend, Cognito sign-in, and the base API are deployed.** No costs have been measured per service: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
+What OpenChat is expected to be charged for. **The OpenTofu state bucket, static frontend, Cognito sign-in, and the base API are deployed. Chat (F-29, F-30) is not yet.** No costs have been measured per service: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
 
 ## Inventory
 
@@ -8,7 +8,7 @@ What OpenChat is expected to be charged for. **The OpenTofu state bucket, static
 | --- | --- | --- | --- |
 | [KMS customer-managed keys](https://aws.amazon.com/kms/pricing/) | Each key per month (USD 1 as of December 2026; first and second rotations each add USD 1) | **Fixed** | Two demo keys only. Keys scheduled for deletion are not charged |
 | [KMS requests](https://aws.amazon.com/kms/pricing/) | Encrypt, decrypt, and data-key API calls | Usage | Bounded by two users |
-| [Bedrock tokens](https://aws.amazon.com/bedrock/pricing/) | Input and output tokens, by model | Usage | On-demand only, one model, bounded context and output length |
+| [Bedrock tokens](https://aws.amazon.com/bedrock/pricing/) | Input and output tokens, by model | Usage | On-demand only, one model, bounded context and output length, [a cap on chats](#chat-f-29-f-30) |
 | [CloudFront](https://aws.amazon.com/cloudfront/pricing/) | Free flat-rate plan: no monthly charge and no overage charges | **Fixed** (USD 0) | 1 million requests and 100 GB a month; cache hashed static assets, compression |
 | CloudFront Functions | Included in the Free plan | Usage (covered) | Two small functions |
 | [Cognito user pool](https://aws.amazon.com/cognito/pricing/) | Monthly active users (Essentials plan) | Usage | Two users, far inside the free tier; no SMS, email, or Plus features |
@@ -17,7 +17,7 @@ What OpenChat is expected to be charged for. **The OpenTofu state bucket, static
 | [CloudWatch alarms](https://aws.amazon.com/cloudwatch/pricing/) (F-16) | Alarm metrics beyond 10 | Covered by the free allowance | Four standard alarm metrics; no detailed API metrics |
 | [SNS](https://aws.amazon.com/sns/pricing/) (F-16) | Requests and email deliveries | Usage | Alarm email only |
 | [S3](https://aws.amazon.com/s3/pricing/) | Storage and requests (site assets, message bodies, OpenTofu state) | Usage | Lifecycle rules for old object versions |
-| [DynamoDB on-demand](https://aws.amazon.com/dynamodb/pricing/) | Read and write requests, storage | Usage | On-demand capacity, no provisioned throughput |
+| [DynamoDB on-demand](https://aws.amazon.com/dynamodb/pricing/) | Read and write requests, storage | Usage | On-demand capacity, no provisioned throughput. Today: only the chat count |
 | [CloudWatch Logs](https://aws.amazon.com/cloudwatch/pricing/) | Log ingestion and retention | Usage | Explicit retention period on every log group; no prompt or completion logging |
 | [Route 53](https://aws.amazon.com/route53/pricing/) | DNS queries. Alias queries to CloudFront are not charged. The existing `jeffcooper.dev` hosted zone already has its own monthly charge | Usage | Reuse the zone; alias records; no new zone or domain |
 | [AWS WAF](https://aws.amazon.com/waf/pricing/) | One web ACL and one rate-based rule | Covered by the CloudFront Free plan | Billed separately if the plan is not in place (see below) |
@@ -39,7 +39,33 @@ Nothing added is billed while idle: two REST APIs, two functions, and log groups
 
 **Alarms.** CloudWatch's always-free allowance is [10 standard alarm metrics](https://aws.amazon.com/cloudwatch/pricing/) a month. This uses 4, leaving 6. The owner found no existing alarms in 18 Regions; `me-south-1` timed out and was not checked.
 
-**Abuse.** `/health` and the preflight requests need no sign-in. Throttling applies to each method separately, and each API has four: 2 requests a second on the live API and 1 on the local one, 12 in total. Traffic held at every limit for a month would be about 31 million requests, at about USD 3.50 per million (the first REST tier in `us-east-1`, from the pricing page on 2026-12-24) about **USD 110**, plus data transfer, Lambda, and log ingestion. This assumes every request is billed, so it is an upper estimate. Normal use by two people is a few cents at most. Throttling is not a spending cap.
+**Abuse.** `/health` and the preflight requests need no sign-in. Throttling applies to each method separately. Each API has six, five at 2 requests a second on the live API and 1 on the local one, and `POST /chat` far lower: about 15 a second in total. Traffic held at every limit for a month would be about 39 million requests, at about USD 3.50 per million (the first REST tier in `us-east-1`, from the pricing page on 2026-12-25) about **USD 140**, plus data transfer, Lambda, and log ingestion. This assumes every request is billed, so it is an upper estimate. Normal use by two people is a few cents at most. Throttling is not a spending cap.
+
+## Chat (F-29, F-30)
+
+Nothing added is billed while idle. New: one function, one on-demand DynamoDB table holding two counters, one log metric filter and its custom metric, and five more alarms (nine alarm metrics in all, inside the free 10). No KMS key, cache, or provisioned capacity.
+
+**Model price** ([Bedrock pricing](https://aws.amazon.com/bedrock/pricing/), `us-east-1`, Standard tier, read 2026-12-25): NVIDIA Nemotron 3 Super 120B is USD 0.15 per million input tokens and USD 0.65 per million output tokens.
+
+| Per chat | Input and output tokens | Estimate |
+| --- | --- | --- |
+| Typical | 1,500 and 400 | USD 0.0005 |
+| Largest the limits allow | 32,000 and 1,024 | USD 0.0057 |
+
+The largest case assumes at least one byte per token for the 32 KB body limit, and includes about USD 0.0002 of Lambda time for a 60-second run. API Gateway and DynamoDB add a few millionths of a dollar each. Lambda and DynamoDB rates were not re-read for this estimate. Nothing has been measured.
+
+**The cap.** 100 chats a day and 2,000 a month, for all users and both APIs together, counted in UTC. Stopped and failed chats count.
+
+| Held at the cap | Model and function cost, at most about |
+| --- | --- |
+| One day | USD 0.57 |
+| One month | **USD 11.40**, inside the USD 20 budget, which the whole account shares |
+
+Raising `chat_max_output_tokens` to 4,096 raises the largest chat to about USD 0.0077, or USD 15.40 a month. To change a limit, see the [runbook](../infra/README.md#chat-f-29-f-30).
+
+**Without the cap**, the throttles alone would allow about 390,000 chats a month, roughly USD 2,200 if every one were the largest. Throttling is not a cap; the count is.
+
+**What the cap does not cover:** API requests that never reach the model (see [Abuse](#base-api-f-16-f-17)), and any other use of Bedrock in the account. The `chat-volume` alarm fires at 30 model calls in an hour.
 
 ## Budgets are not a spending cap
 

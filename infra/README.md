@@ -1,11 +1,11 @@
 # OpenTofu configuration
 
-**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) were deployed on 2026-12-24. The base API (F-16, F-17) was applied and live-tested on 2026-12-25. No chat backend exists. The bootstrap steps below are needed only for a new account or a rebuild.
+**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) were deployed on 2026-12-24. The base API (F-16, F-17) was applied and live-tested on 2026-12-25. Chat (F-29, F-30) is configured but not yet applied. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
 | `bootstrap/` | One-time creation of the remote-state bucket | `bootstrap/terraform.tfstate` |
-| `dev/` | The single development root configuration (static frontend, Cognito, base API) | `dev/terraform.tfstate` |
+| `dev/` | The single development root configuration (static frontend, Cognito, base API, chat) | `dev/terraform.tfstate` |
 
 ## State design
 
@@ -359,7 +359,7 @@ The app uses the code flow with PKCE (S256), `state`, and `nonce`, rotates refre
 
 ## Base API (F-16, F-17)
 
-`dev/api.tf` defines two Regional REST APIs from one definition: `openchat-dev-web` for the live site and `openchat-dev-local` for `http://localhost:5173`. Each allows only its own browser origin. They share two Lambda functions from [`src/api`](../src/api/README.md): `GET /health` (no authorization) and `GET /me` (Cognito access token; returns only `sub`). Both exist only with `enable_cognito = true`.
+`dev/api.tf` defines two Regional REST APIs from one definition: `openchat-dev-web` for the live site and `openchat-dev-local` for `http://localhost:5173`. Each allows only its own browser origin. They share three Lambda functions from [`src/api`](../src/api/README.md): `GET /health` (no authorization), `GET /me` (Cognito access token; returns only `sub`), and [`POST /chat`](#chat-f-29-f-30). They exist only with `enable_cognito = true`.
 
 **Applied on 2026-12-25.** See [what was verified](#verified-on-2026-12-25).
 
@@ -403,9 +403,16 @@ The session also needs rights for `apigateway`, `cloudwatch` alarms, `sns`, and 
 | Alarm | Fires when |
 | --- | --- |
 | `openchat-dev-api-5xx` | The live API returns any server error in 5 minutes |
-| `openchat-dev-api-latency` | Live API p95 latency is 3 seconds or more for 15 minutes |
+| `openchat-dev-me-duration` | Identity function p95 duration is 3 seconds or more for 15 minutes |
 | `openchat-dev-me-errors` | The identity function fails |
 | `openchat-dev-me-throttles` | The identity function is throttled |
+| `openchat-dev-chat-errors` | The chat function crashes or reaches its 60-second timeout |
+| `openchat-dev-chat-throttles` | The chat function is throttled |
+| `openchat-dev-chat-failures` | A chat fails, including partway through a reply (HTTP 200, so not a 5xx) |
+| `openchat-dev-chat-duration` | A chat runs for 45 seconds or more |
+| `openchat-dev-chat-volume` | 30 or more model calls in an hour |
+
+There is no API-wide latency alarm: a streamed reply lasts as long as the model writes, so every normal chat would trip it. Health latency is therefore not alarmed. `chat-failures` reads a metric from the `chat_failed:` log line, and `chat-volume` counts every call to this model in the account.
 
 They notify the SNS topic `openchat-dev-alarms`, which has no subscriber until you add one, once. This keeps your address out of Git and state:
 
@@ -417,7 +424,7 @@ aws sns subscribe --region us-east-1 --protocol email \
 
 Then confirm with the link in the email. **Until you do, alarms notify nobody.** Test delivery with `aws cloudwatch set-alarm-state --region us-east-1 --alarm-name openchat-dev-api-5xx --state-value ALARM --state-reason test`; it returns to `OK` by itself. The topic is not encrypted: messages hold alarm names and metric values only.
 
-The local API has no API alarms; the function alarms cover both.
+The local API has no API alarm; the function alarms cover both.
 
 ### Live tests
 
@@ -458,11 +465,97 @@ Not verified: sign-in from a local dev server, the browser console on the live p
 ### Security and reliability decisions
 
 - **Identity.** Access tokens only, `client_id` checked in the function, tenant from `sub`. No authorizer result cache and no API cache.
-- **Least privilege.** Each function's role may only write to its own log group. Only its route on these two APIs may invoke it.
+- **Least privilege.** The health and identity roles may only write to their own log groups; the chat role may also invoke the one model and update the count table. Only its route on these two APIs may invoke it.
 - **Throttling.** Per method (`GET` and `OPTIONS` of each route): 2 requests a second (burst 10) live, 1 (burst 5) local. It bounds cost and load for everyone together, so heavy abuse of `/health` or the API can also throttle real use. There is no WAF on the API.
 - **Logging.** Access logs hold request ID, time, method, route, status, size, latency, and error type, for 14 days. No addresses, headers, query strings, or bodies. Execution logging and data tracing are off.
 - **Endpoints.** The default `execute-api` addresses are public; there is no custom API domain.
 - **Recovery.** To roll back, revert on `main` and run `deploy.sh`. To close the API quickly, set both throttle limits in `api.tf` to 0 and apply.
+
+## Chat (F-29, F-30)
+
+`POST /chat` streams one model's reply through both APIs. [`dev/chat.tf`](dev/chat.tf) adds the count table and the chat role's permissions; [`dev/api.tf`](dev/api.tf) adds the route with a `STREAM` integration. Nothing is saved apart from the count. **Not yet applied.**
+
+### Settings
+
+Set these in `dev/terraform.tfvars` (or `TF_VAR_*`) and apply. No code change is needed.
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `chat_enabled` | `true` | `false` turns chat off |
+| `chat_daily_limit` | `100` | Chats per UTC day, everyone together. `0` allows none |
+| `chat_monthly_limit` | `2000` | Chats per UTC month. See [cost](../docs/cost.md#chat-f-29-f-30) before raising |
+| `chat_max_output_tokens` | `1024` | Longest reply |
+| `chat_reserved_concurrency` | `-1` | Most chats at once; `-1` reserves nothing |
+
+Request rate is fixed in `api.tf`: one chat every 10 seconds (burst 3) on the live API and every 20 seconds (burst 2) on the local one. A reserved concurrency needs spare account concurrency: check `aws lambda get-account-settings` first.
+
+### Before the first apply
+
+All three are read-only, apart from the last, which makes one tiny billed model call.
+
+```bash
+# Bedrock records prompts and replies if this shows a configuration.
+aws bedrock get-model-invocation-logging-configuration --region us-east-1
+
+# Is the model available to this account?
+aws bedrock get-foundation-model-availability --region us-east-1 \
+  --model-id nvidia.nemotron-super-3-120b
+
+# Does the model accept the setting in config/model.json? Expect a text answer,
+# no reasoningContent, and few output tokens. A ValidationException means the
+# field is wrong: empty additionalModelRequestFields to {} and tell the agent.
+aws bedrock-runtime converse --region us-east-1 \
+  --model-id nvidia.nemotron-super-3-120b \
+  --messages '[{"role":"user","content":[{"text":"What is 17 times 23? Reply with the number only."}]}]' \
+  --inference-config '{"maxTokens":300}' \
+  --additional-model-request-fields '{"reasoning_effort":"none"}'
+```
+
+### Apply
+
+The first time, expect: the chat function, its log group, role and two policies; a DynamoDB table; `/chat` methods and integrations on both APIs; method throttle settings; a log metric filter; the new alarms. The `api-latency` alarm is destroyed, and each API gets a new deployment. **Stop if the plan destroys or replaces the user pool, app client, REST APIs, or CloudFront distribution.**
+
+After merge, from `main`: `bash infra/deploy.sh` as [above](#deploy), which also publishes the new site.
+
+To apply the backend alone from a feature branch first, **exclude the site files**. OpenTofu publishes whatever is in `src/web/dist`, so a plain apply from a branch would publish that build to the live site. With `-exclude`, the site, and the CloudFront distribution that depends on it, are left as they are:
+
+```bash
+(cd src/api && npm ci && npm run build)
+tofu -chdir=infra/dev init -backend-config=../backend.hcl
+tofu -chdir=infra/dev plan -exclude=aws_s3_object.assets -exclude=aws_s3_object.pages -out=chat.tfplan
+tofu -chdir=infra/dev apply chat.tfplan
+rm infra/dev/chat.tfplan   # a saved plan can contain account details
+```
+
+A feature worktree has no ignored local files: point `-backend-config` and `-var-file` at the ones in your main checkout.
+
+### Test locally
+
+`npm run dev` talks to the deployed local API, so apply first. Put `VITE_API_URL` from `api_local_url` in `src/web/.env.local` with the [sign-in settings](#test-sign-in-locally), run `npm run dev`, and sign in at <http://localhost:5173/>.
+
+1. Ask for something long, such as "Write 300 words about lighthouses". Text appears in pieces while **Stop** shows. In developer tools, the `chat` request's response grows while it is pending.
+2. Ask a follow-up that needs the earlier answer.
+3. Send another and press **Stop** partway. The text stays, with "Stopped."
+4. **New chat** clears everything.
+
+To see timing without the browser, copy the `Authorization` header value from the `chat` request and run:
+
+```bash
+bash tests/live/chat-stream.sh "$(tofu -chdir=infra/dev output -raw api_local_url)" http://localhost:5173
+```
+
+Expect `HTTP/2 200`, then `delta` lines whose times spread out, then `done`. If every line has nearly the same time, the reply was buffered: stop and report it.
+
+### Test live
+
+After `deploy.sh`: run [`api-smoke.sh`](#live-tests) on both APIs, repeat the local steps at <https://openchat.jeffcooper.dev>, and run `chat-stream.sh` with `api_url` and `https://openchat.jeffcooper.dev`. The console shows no CSP or CORS errors.
+
+- **Cap.** Set `chat_daily_limit` to the number already used today plus one, apply, and send two messages: the second says the daily limit is reached. Restore it. The count is in the `openchat-dev-chat-usage` table.
+- **Logs.** `/aws/lambda/openchat-dev-api-chat` holds no prompt, reply, or token.
+
+### Turning chat off, and recovery
+
+Set `chat_enabled = false` and apply. To stop it at once without applying, set the function's reserved concurrency to 0 (`aws lambda put-function-concurrency --function-name openchat-dev-api-chat --reserved-concurrent-executions 0`); the next apply puts it back. To reset a count, delete its item from the table.
 
 ## Recovery
 

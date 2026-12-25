@@ -1,0 +1,306 @@
+import type { APIGatewayProxyEvent } from 'aws-lambda'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import model from '../../../config/model.json'
+import { handleChat, type Deps } from '../src/chat/handle'
+import { MAX_ASSISTANT_CHARS, MAX_MESSAGES, MAX_USER_CHARS, readTurns } from '../src/chat/limits'
+
+const ORIGIN = 'https://openchat.jeffcooper.dev'
+const SECRET = 'very-private-prompt'
+const claims = { sub: 'user-1', client_id: 'web-client', token_use: 'access' }
+const env = {
+  CLIENT_ID: 'web-client',
+  CHAT_ENABLED: 'true',
+  MAX_OUTPUT_TOKENS: '1024',
+  DAILY_LIMIT: '100',
+  MONTHLY_LIMIT: '2000',
+  USAGE_TABLE: 'usage',
+}
+
+const user = (content: string) => ({ role: 'user', content })
+const assistant = (content: string) => ({ role: 'assistant', content })
+const body = (...messages: unknown[]) => JSON.stringify({ messages })
+
+const delta = (text: string) => ({ contentBlockDelta: { delta: { text }, contentBlockIndex: 0 } })
+const stop = { messageStop: { stopReason: 'end_turn' } }
+const named = (name: string) => Object.assign(new Error(`${name}: ${SECRET}`), { name })
+
+async function* stream(events: unknown[], failure?: Error) {
+  yield* events
+  if (failure) throw failure
+}
+
+interface Setup {
+  events?: unknown[]
+  streamFailure?: Error
+  modelFailure?: Error
+  counterFailure?: unknown
+  env?: Record<string, string>
+  body?: string | null
+  claims?: object
+  budgetMs?: number
+}
+
+async function run(setup: Setup = {}) {
+  const chunks: string[] = []
+  const opened: { status: number; headers: Record<string, string> }[] = []
+  let ended = false
+  const bedrock = vi.fn(async () => {
+    if (setup.modelFailure) throw setup.modelFailure
+    return { stream: stream(setup.events ?? [delta('Hel'), delta('lo'), stop], setup.streamFailure) }
+  })
+  const dynamo = vi.fn(async () => {
+    if (setup.counterFailure) throw setup.counterFailure
+    return {}
+  })
+  const event = {
+    body: setup.body === undefined ? body(user(SECRET)) : setup.body,
+    isBase64Encoded: false,
+    stageVariables: { allowedOrigin: ORIGIN },
+    requestContext: { authorizer: { claims: setup.claims ?? claims } },
+  } as unknown as APIGatewayProxyEvent
+
+  await handleChat(event, {
+    bedrock: { send: bedrock } as unknown as Deps['bedrock'],
+    dynamo: { send: dynamo } as unknown as Deps['dynamo'],
+    open: (status, headers) => {
+      opened.push({ status, headers })
+      return {
+        write: (chunk) => void chunks.push(chunk),
+        end: () => {
+          ended = true
+        },
+      }
+    },
+    env: { ...env, ...setup.env },
+    now: () => new Date('2026-12-25T23:59:00Z'),
+    budgetMs: setup.budgetMs ?? 1000,
+  })
+
+  expect(opened).toHaveLength(1)
+  expect(ended).toBe(true)
+  const lines = chunks.join('').split('\n').filter(Boolean)
+  return { ...opened[0], lines: lines.map((line) => JSON.parse(line)), chunks, bedrock, dynamo }
+}
+
+const logged: unknown[][] = []
+beforeEach(() => {
+  logged.length = 0
+  for (const method of ['log', 'info', 'warn', 'error'] as const) {
+    vi.spyOn(console, method).mockImplementation((...args) => void logged.push(args))
+  }
+})
+afterEach(() => {
+  // Nothing a person typed, or a model or AWS said, reaches the logs.
+  expect(JSON.stringify(logged)).not.toMatch(/very-private-prompt|Hel|user-1|demo@/)
+  vi.restoreAllMocks()
+})
+
+test('streams each piece as it arrives, then says it is done', async () => {
+  const result = await run()
+
+  expect(result.status).toBe(200)
+  expect(result.headers).toMatchObject({
+    'content-type': 'application/x-ndjson',
+    'cache-control': 'no-store',
+    'access-control-allow-origin': ORIGIN,
+  })
+  expect(result.chunks).toHaveLength(3)
+  expect(result.lines).toEqual([
+    { type: 'delta', text: 'Hel' },
+    { type: 'delta', text: 'lo' },
+    { type: 'done', stopReason: 'end_turn' },
+  ])
+})
+
+test('sends only the reviewed model, the turns, and a token limit', async () => {
+  const { bedrock } = await run({ body: body(user('a'), assistant('b'), user('c')) })
+
+  const [command, options] = bedrock.mock.calls[0] as unknown as [{ input: unknown }, { abortSignal: AbortSignal }]
+  expect(command.input).toEqual({
+    modelId: model.id,
+    messages: [
+      { role: 'user', content: [{ text: 'a' }] },
+      { role: 'assistant', content: [{ text: 'b' }] },
+      { role: 'user', content: [{ text: 'c' }] },
+    ],
+    inferenceConfig: { maxTokens: 1024 },
+    additionalModelRequestFields: model.additionalModelRequestFields,
+  })
+  expect(options.abortSignal).toBeInstanceOf(AbortSignal)
+})
+
+test('drops reasoning and events it does not know', async () => {
+  const { lines } = await run({
+    events: [
+      { messageStart: { role: 'assistant' } },
+      { contentBlockDelta: { delta: { reasoningContent: { text: 'thinking' } } } },
+      {},
+      { somethingNew: true },
+      { contentBlockDelta: {} },
+      delta('Hel'),
+      stop,
+      { metadata: { usage: {} } },
+    ],
+  })
+  expect(lines).toEqual([
+    { type: 'delta', text: 'Hel' },
+    { type: 'done', stopReason: 'end_turn' },
+  ])
+})
+
+test.each([
+  ['ThrottlingException', 429, 'throttled'],
+  ['AccessDeniedException', 502, 'access_denied'],
+  ['ModelTimeoutException', 504, 'timeout'],
+  ['ServiceUnavailableException', 503, 'unavailable'],
+  ['ValidationException', 500, 'failed'],
+])('answers %s before the reply with %i %s', async (name, status, code) => {
+  const result = await run({ modelFailure: named(name) })
+
+  expect(result.status).toBe(status)
+  expect(result.lines).toEqual([{ code }])
+  expect(logged).toEqual([[`chat_failed: ${code}`]])
+})
+
+test.each([
+  ['a thrown error', { streamFailure: named('throttlingException') }, 'throttled'],
+  ['a modeled error event', { events: [delta('Hel'), { modelStreamErrorException: { message: SECRET } }] }, 'broken'],
+  ['an early end', { events: [delta('Hel')] }, 'broken'],
+  ['a malformed event', { events: [delta('Hel'), null] }, 'broken'],
+])('reports %s during the reply as a final error event', async (_, setup, code) => {
+  const result = await run({ events: [delta('Hel')], ...setup })
+
+  expect(result.status).toBe(200)
+  expect(result.lines).toEqual([
+    { type: 'delta', text: 'Hel' },
+    { type: 'error', code },
+  ])
+})
+
+test('reports a timeout when the model takes too long', async () => {
+  const chunks: string[] = []
+  await handleChat(
+    {
+      body: body(user('hi')),
+      requestContext: { authorizer: { claims } },
+    } as unknown as APIGatewayProxyEvent,
+    {
+      bedrock: {
+        send: (_: unknown, { abortSignal }: { abortSignal: AbortSignal }) =>
+          new Promise((_, reject) => abortSignal.addEventListener('abort', () => reject(named('Anything')))),
+      } as unknown as Deps['bedrock'],
+      dynamo: { send: async () => ({}) } as unknown as Deps['dynamo'],
+      open: () => ({ write: (chunk) => void chunks.push(chunk), end: () => {} }),
+      env,
+      now: () => new Date(),
+      budgetMs: 10,
+    },
+  )
+  expect(chunks).toEqual(['{"code":"timeout"}'])
+})
+
+describe('the spending cap', () => {
+  test('counts the day and month together before calling the model', async () => {
+    const { dynamo, bedrock } = await run()
+
+    const [command] = dynamo.mock.calls[0] as unknown as [{ input: { TransactItems: { Update: never }[] } }]
+    const updates = command.input.TransactItems.map((item) => item.Update) as unknown as {
+      Key: { period: { S: string } }
+      ConditionExpression: string
+      ExpressionAttributeValues: Record<string, { N: string }>
+    }[]
+    expect(updates.map((u) => u.Key.period.S)).toEqual(['day#2026-12-25', 'month#2026-12'])
+    expect(updates.map((u) => u.ExpressionAttributeValues[':limit'].N)).toEqual(['100', '2000'])
+    expect(updates[0].ConditionExpression).toBe('attribute_not_exists(#used) OR #used < :limit')
+    expect(dynamo.mock.invocationCallOrder[0]).toBeLessThan(bedrock.mock.invocationCallOrder[0])
+  })
+
+  const cancelled = (...codes: string[]) =>
+    Object.assign(named('TransactionCanceledException'), { CancellationReasons: codes.map((Code) => ({ Code })) })
+
+  test.each([
+    [['ConditionalCheckFailed', 'None'], 'day_limit'],
+    [['None', 'ConditionalCheckFailed'], 'month_limit'],
+    [['ConditionalCheckFailed', 'ConditionalCheckFailed'], 'month_limit'],
+  ])('refuses at the limit without calling the model (%s)', async (codes, code) => {
+    const result = await run({ counterFailure: cancelled(...codes) })
+
+    expect(result.status).toBe(429)
+    expect(result.lines).toEqual([{ code }])
+    expect(result.bedrock).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['the table cannot be reached', { counterFailure: named('AccessDeniedException') }],
+    ['the counts collide', { counterFailure: cancelled('TransactionConflict', 'None') }],
+    ['no table is configured', { env: { USAGE_TABLE: '' } }],
+    ['no token limit is configured', { env: { MAX_OUTPUT_TOKENS: '' } }],
+  ])('refuses when %s', async (_, setup) => {
+    const result = await run(setup)
+
+    expect(result.status).toBeGreaterThanOrEqual(429)
+    expect(result.bedrock).not.toHaveBeenCalled()
+  })
+
+  test.each(['0', '', 'many'])('allows nothing with a daily limit of "%s"', async (limit) => {
+    const result = await run({ env: { DAILY_LIMIT: limit } })
+
+    expect(result.lines).toEqual([{ code: 'day_limit' }])
+    expect(result.bedrock).not.toHaveBeenCalled()
+  })
+
+  test('can be switched off', async () => {
+    const result = await run({ env: { CHAT_ENABLED: 'false' } })
+
+    expect(result.status).toBe(503)
+    expect(result.dynamo).not.toHaveBeenCalled()
+    expect(result.bedrock).not.toHaveBeenCalled()
+  })
+})
+
+test.each([
+  ['another client', { claims: { ...claims, client_id: 'other' } }, 401],
+  ['an ID token', { claims: { ...claims, token_use: 'id' } }, 401],
+  ['a bad body', { body: '{}' }, 400],
+])('refuses %s before counting or calling anything', async (_, setup, status) => {
+  const result = await run(setup)
+
+  expect(result.status).toBe(status)
+  expect(result.headers['access-control-allow-origin']).toBe(ORIGIN)
+  expect(result.dynamo).not.toHaveBeenCalled()
+  expect(result.bedrock).not.toHaveBeenCalled()
+})
+
+describe('request validation', () => {
+  const turns = (count: number) =>
+    Array.from({ length: count }, (_, i) => (i % 2 === 0 ? user('q') : assistant('a')))
+
+  test.each([
+    ['one message', body(user('hi'))],
+    ['the most turns', body(...turns(MAX_MESSAGES - 1))],
+    ['the longest messages', body(user('x'.repeat(MAX_USER_CHARS)), assistant('y'.repeat(MAX_ASSISTANT_CHARS)), user('z'))],
+  ])('accepts %s', (_, value) => expect(readTurns(value)).not.toBeNull())
+
+  test('reads a base64 body', () => {
+    expect(readTurns(Buffer.from(body(user('hi'))).toString('base64'), true)).toEqual([user('hi')])
+  })
+
+  test.each([
+    ['nothing', null],
+    ['text that is not JSON', 'hi'],
+    ['no messages', body()],
+    ['a chosen model', JSON.stringify({ messages: [user('hi')], modelId: 'other' })],
+    ['a system prompt', JSON.stringify({ messages: [user('hi')], system: 'x' })],
+    ['a token limit', JSON.stringify({ messages: [user('hi')], maxTokens: 9999 })],
+    ['a system turn', body({ role: 'system', content: 'x' })],
+    ['extra message fields', body({ ...user('hi'), name: 'x' })],
+    ['a non-text message', body({ role: 'user', content: [{ text: 'hi' }] })],
+    ['a blank message', body(user('  '))],
+    ['an assistant turn last', body(user('a'), assistant('b'))],
+    ['two user turns in a row', body(user('a'), user('b'), user('c'))],
+    ['too many turns', body(...turns(MAX_MESSAGES + 1))],
+    ['a long user message', body(user('x'.repeat(MAX_USER_CHARS + 1)))],
+    ['a long assistant message', body(user('a'), assistant('y'.repeat(MAX_ASSISTANT_CHARS + 1)), user('b'))],
+    ['a large body', body(...turns(10).map((t) => ({ ...t, content: '€'.repeat(3_900) })), user('q'))],
+  ])('refuses %s', (_, value) => expect(readTurns(value)).toBeNull())
+})
