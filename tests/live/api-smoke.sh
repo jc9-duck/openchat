@@ -46,8 +46,10 @@ request GET /me https://evil.example
 check "foreign origin is not echoed" 401
 
 token=""
+# -n takes the terminal out of line mode, where macOS stops at 1024 characters
+# and a token is longer.
 printf 'Access token (hidden, Enter to skip): '
-read -rs token || true
+read -rs -n 8192 token || true
 printf '\n'
 if [ -n "$token" ]; then
   token="${token#Bearer }"
