@@ -1,6 +1,6 @@
 name: Application checks
 
-# Locked install, lint, typecheck, tests, and production build for src/web. No
+# Locked install, lint, typecheck, tests, and build for src/web and src/api. No
 # secrets, AWS credentials, or deployment. No path filter, so the job can be a
 # required status check.
 on:
@@ -30,7 +30,9 @@ jobs:
         with:
           node-version-file: src/web/.nvmrc
           cache: npm
-          cache-dependency-path: src/web/package-lock.json
+          cache-dependency-path: |
+            src/web/package-lock.json
+            src/api/package-lock.json
 
       - name: Install locked dependencies
         run: npm ci
@@ -46,3 +48,19 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      # Each API step runs even if a web check failed, so one run reports
+      # every problem.
+      - name: Install locked API dependencies
+        if: ${{ !cancelled() }}
+        working-directory: src/api
+        run: npm ci
+
+      - name: API lint, typecheck, test, and build
+        if: ${{ !cancelled() }}
+        working-directory: src/api
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build

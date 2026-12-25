@@ -1,6 +1,6 @@
 # Cost inventory
 
-What OpenChat is expected to be charged for. **The OpenTofu state bucket and the static frontend are deployed**, and no costs have been measured: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
+What OpenChat is expected to be charged for. **The OpenTofu state bucket, static frontend, and Cognito sign-in are deployed; the base API is not yet applied.** No costs have been measured per service: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
 
 ## Inventory
 
@@ -12,7 +12,10 @@ What OpenChat is expected to be charged for. **The OpenTofu state bucket and the
 | [CloudFront](https://aws.amazon.com/cloudfront/pricing/) | Free flat-rate plan: no monthly charge and no overage charges | **Fixed** (USD 0) | 1 million requests and 100 GB a month; cache hashed static assets, compression |
 | CloudFront Functions | Included in the Free plan | Usage (covered) | Two small functions |
 | [Cognito user pool](https://aws.amazon.com/cognito/pricing/) | Monthly active users (Essentials plan) | Usage | Two users, far inside the free tier; no SMS, email, or Plus features |
-| [Lambda](https://aws.amazon.com/lambda/pricing/) | Requests and duration. One pre-sign-up function (F-14) | Usage | 128 MB, arm64, runs only when a user is first created or denied; no provisioned concurrency |
+| [Lambda](https://aws.amazon.com/lambda/pricing/) | Requests and duration. The pre-sign-up function (F-14) and two API functions (F-16) | Usage | 128 MB, arm64, 5-second timeout; no provisioned concurrency |
+| [API Gateway REST](https://aws.amazon.com/api-gateway/pricing/) (F-16) | Requests and data transfer out. No free tier after an account's first 12 months | Usage | Stage throttling; no cache cluster |
+| [CloudWatch alarms](https://aws.amazon.com/cloudwatch/pricing/) (F-16) | Alarm metrics beyond 10 | Covered by the free allowance | Four standard alarm metrics; no detailed API metrics |
+| [SNS](https://aws.amazon.com/sns/pricing/) (F-16) | Requests and email deliveries | Usage | Alarm email only |
 | [S3](https://aws.amazon.com/s3/pricing/) | Storage and requests (site assets, message bodies, OpenTofu state) | Usage | Lifecycle rules for old object versions |
 | [DynamoDB on-demand](https://aws.amazon.com/dynamodb/pricing/) | Read and write requests, storage | Usage | On-demand capacity, no provisioned throughput |
 | [CloudWatch Logs](https://aws.amazon.com/cloudwatch/pricing/) | Log ingestion and retention | Usage | Explicit retention period on every log group; no prompt or completion logging |
@@ -30,11 +33,19 @@ Read from AWS pricing on 2026-12-22; check again before applying. The Essentials
 
 **Browser sign-in (F-15)** adds no AWS resource and no new charge. It changes the code of an existing CloudFront Function, and token refreshes by two users do not add monthly active users.
 
-API Gateway, also in the target design, is usage-based and will be added to the table with its resources.
+## Base API (F-16, F-17)
+
+Nothing added is billed while idle: two REST APIs, two functions, and log groups are billed only by use. There is no API cache, custom domain, WAF web ACL, or provisioned concurrency.
+
+**Alarms.** CloudWatch's always-free allowance is [10 standard alarm metrics](https://aws.amazon.com/cloudwatch/pricing/) a month. This uses 4, leaving 6. The owner found no existing alarms in 18 Regions; `me-south-1` timed out and was not checked.
+
+**Abuse.** `/health` and the preflight requests need no sign-in. Throttling applies to each method separately, and each API has four: 2 requests a second on the live API and 1 on the local one, 12 in total. Traffic held at every limit for a month would be about 31 million requests, at about USD 3.50 per million (the first REST tier in `us-east-1`, from the pricing page on 2026-12-24) about **USD 110**, plus data transfer, Lambda, and log ingestion. This assumes every request is billed, so it is an upper estimate. Normal use by two people is a few cents at most. Throttling is not a spending cap.
 
 ## Budgets are not a spending cap
 
 [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) alerts are informational. They **do not stop or cap spending**, and billing data lags actual usage. Limiting spend needs application limits, service quotas, and someone acting on the alert. The Free plan has no overage charges for what it covers; everything else in this inventory can still be billed by use. The owner monitors billing.
+
+The account has one budget: USD 20 a month, alerting by email at 85% and 100% of actual and 100% of forecast spend, with no budget actions. It covers the whole account, not only OpenChat. On 2026-12-24 all three alerts were in `ALARM`; the cause has not been analyzed.
 
 ## Static frontend (F-12)
 

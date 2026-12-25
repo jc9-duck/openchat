@@ -1,11 +1,11 @@
 # OpenTofu configuration
 
-**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) were deployed on 2026-12-24. No chat backend exists. The bootstrap steps below are needed only for a new account or a rebuild.
+**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) were deployed on 2026-12-24. The base API (F-16, F-17) is defined but **not yet applied**. No chat backend exists. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
 | `bootstrap/` | One-time creation of the remote-state bucket | `bootstrap/terraform.tfstate` |
-| `dev/` | The single development root configuration (static frontend, Cognito) | `dev/terraform.tfstate` |
+| `dev/` | The single development root configuration (static frontend, Cognito, base API) | `dev/terraform.tfstate` |
 
 ## State design
 
@@ -357,6 +357,97 @@ The app uses the code flow with PKCE (S256), `state`, and `nonce`, rotates refre
 - **Apple key:** create a new key, update both `apple_key_id` and `apple_private_key`, apply (a changed key ID replaces the provider), check the app client still lists it with a second `plan`, then revoke the old key. To replace the file under the same key ID, use `-replace='aws_cognito_identity_provider.apple[0]'`.
 - **Suspected leak:** revoke the credential at Google or Apple first. To stop all sign-ins, set `local.sign_in_allowed` to `false` and apply, which removes the login domain; existing tokens last until they expire or are revoked.
 
+## Base API (F-16, F-17)
+
+`dev/api.tf` defines two Regional REST APIs from one definition: `openchat-dev-web` for the live site and `openchat-dev-local` for `http://localhost:5173`. Each allows only its own browser origin. They share two Lambda functions from [`src/api`](../src/api/README.md): `GET /health` (no authorization) and `GET /me` (Cognito access token; returns only `sub`). Both exist only with `enable_cognito = true`.
+
+**Not yet applied.** Nothing in this section has been tested against AWS.
+
+### Account-wide logging role
+
+API Gateway writes logs with one IAM role **per account and Region**, set on the account rather than on an API. This stack sets it (`aws_api_gateway_account`) to a role with the AWS managed policy `AmazonAPIGatewayPushToCloudWatchLogs`.
+
+- It applies to **every** REST and WebSocket API in the account in that Region. It turns no logging on for them, but lets them enable it. The policy can write to all log groups there.
+- OpenTofu manages it. It has `prevent_destroy`, because destroying it clears the setting for the whole Region and would stop other APIs' logging.
+- It replaces whatever is set. Before the first apply, check that nothing is:
+
+  ```bash
+  aws apigateway get-account --region us-east-1 --query cloudwatchRoleArn
+  ```
+
+  Expect `null`. **If it shows a role, stop** and decide which role should own the setting.
+- To tear this stack down without affecting other APIs, first remove `aws_api_gateway_account.main[0]` and the role and attachment from state (`tofu state rm`), then delete the blocks.
+
+### Deploy
+
+From a checkout of `main`, after merge:
+
+```bash
+git switch main && git pull
+export AWS_PROFILE=your-sso-profile
+aws sso login
+source ~/.config/openchat/google-env.sh
+bash infra/deploy.sh
+```
+
+The script builds the functions, plans, and applies only after you type `yes`. **Run it a second time** after the first API apply: the web build needs the API address, which exists only afterwards. The second plan should change only the site files.
+
+On the first run expect only additions (the two APIs and their parts, two functions with roles and log groups, the account role, four alarms, one SNS topic) plus the `security_headers` CloudFront function changed in place. **Stop if the plan replaces or destroys the user pool or app client.**
+
+To run `tofu plan` directly instead, build first: `(cd src/api && npm ci && npm run build)`.
+
+The session also needs rights for `apigateway`, `cloudwatch` alarms, `sns`, and attaching the managed policy to the new role.
+
+### Alarms and notification
+
+| Alarm | Fires when |
+| --- | --- |
+| `openchat-dev-api-5xx` | The live API returns any server error in 5 minutes |
+| `openchat-dev-api-latency` | Live API p95 latency is 3 seconds or more for 15 minutes |
+| `openchat-dev-me-errors` | The identity function fails |
+| `openchat-dev-me-throttles` | The identity function is throttled |
+
+They notify the SNS topic `openchat-dev-alarms`, which has no subscriber until you add one, once. This keeps your address out of Git and state:
+
+```bash
+aws sns subscribe --region us-east-1 --protocol email \
+  --topic-arn "$(tofu -chdir=infra/dev output -raw alarm_topic_arn)" \
+  --notification-endpoint 'you@example.com'
+```
+
+Then confirm with the link in the email. **Until you do, alarms notify nobody.** Test delivery with `aws cloudwatch set-alarm-state --region us-east-1 --alarm-name openchat-dev-api-5xx --state-value ALARM --state-reason test`; it returns to `OK` by itself. The topic is not encrypted: messages hold alarm names and metric values only.
+
+The local API has no API alarms; the function alarms cover both.
+
+### Live tests
+
+Do not paste tokens or your `sub` into issues, PRs, or chat.
+
+1. Health, 401, and CORS on both APIs. When asked for a token, press Enter the first time:
+
+   ```bash
+   bash tests/live/api-smoke.sh "$(tofu -chdir=infra/dev output -raw api_url)" https://openchat.jeffcooper.dev
+   bash tests/live/api-smoke.sh "$(tofu -chdir=infra/dev output -raw api_local_url)" http://localhost:5173
+   ```
+
+2. **200 in the browser.** Sign in at <https://openchat.jeffcooper.dev>. The page shows **API access verified**, with no CSP or CORS errors in the console.
+3. **200 and altered token with curl.** In developer tools, Network tab, reload, open the `me` request, and copy the `Authorization` request header's value. Run the first command in step 1 again and paste it at the hidden prompt. Expect 200, then `PASS altered signature (401)`.
+4. **Expired token.** Wait 16 minutes and run it again with the same copied value. Expect 401.
+5. **ID token.** In the `token` request's response, copy `id_token` and use it at the prompt. Expect 401.
+6. **Local.** Put `VITE_API_URL` from `api_local_url` in `src/web/.env.local` (with the sign-in settings below), run `npm run dev`, and sign in: the page shows **API access verified**.
+7. **Logs.** In the `/aws/apigateway/openchat-dev-web` log group, check that entries hold no token, header, or user detail.
+
+A token from another app client is covered only by unit tests: the pool has one client.
+
+### Security and reliability decisions
+
+- **Identity.** Access tokens only, `client_id` checked in the function, tenant from `sub`. No authorizer result cache and no API cache.
+- **Least privilege.** Each function's role may only write to its own log group. Only its route on these two APIs may invoke it.
+- **Throttling.** Per method (`GET` and `OPTIONS` of each route): 2 requests a second (burst 10) live, 1 (burst 5) local. It bounds cost and load for everyone together, so heavy abuse of `/health` or the API can also throttle real use. There is no WAF on the API.
+- **Logging.** Access logs hold request ID, time, method, route, status, size, latency, and error type, for 14 days. No addresses, headers, query strings, or bodies. Execution logging and data tracing are off.
+- **Endpoints.** The default `execute-api` addresses are public; there is no custom API domain.
+- **Recovery.** To roll back, revert on `main` and run `deploy.sh`. To close the API quickly, set both throttle limits in `api.tf` to 0 and apply.
+
 ## Recovery
 
 - Stale lock: confirm no other run is active, then `tofu force-unlock LOCK_ID` using the ID from the error message.
@@ -372,6 +463,7 @@ tofu -chdir=infra/dev validate
 tofu -chdir=infra/bootstrap init -backend=false
 tofu -chdir=infra/bootstrap validate
 node --test tests/infra/pre-sign-up.test.mjs
+(cd src/api && npm ci && npm run lint && npm run typecheck && npm test && npm run build)
 ```
 
 `init` downloads the providers from the registry. `-backend=false` does not contact AWS.

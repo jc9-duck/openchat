@@ -242,9 +242,11 @@ resource "aws_cloudfront_function" "security_headers" {
   runtime = "cloudfront-js-2.0"
   publish = true
 
-  # F-15: the CSP lets the app reach the Cognito login domain, when there is one.
+  # The CSP lets the app reach the Cognito login domain (F-15) and the API that
+  # serves the live site (F-17), when they exist.
   code = templatefile("${path.module}/functions/security-headers.js", {
     login_origin = var.enable_cognito && local.cognito_domain != null ? local.cognito_domain : ""
+    api_origin   = try("https://${aws_api_gateway_rest_api.main["web"].id}.execute-api.${var.aws_region}.amazonaws.com", "")
   })
 }
 

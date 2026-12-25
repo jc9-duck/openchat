@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest'
 import { App } from './App'
 import { DEMO_MODEL_NAME, DEMO_REPLY, demoConversations } from './demo/fixtures'
 
-const account = { label: 'demo@example.com', onSignOut: () => {} }
+const account = { label: 'demo@example.com', onSignOut: () => {}, getAccessToken: () => undefined }
 const [first, second] = demoConversations
 const messages = () => screen.getByRole('log', { name: 'Messages' })
 

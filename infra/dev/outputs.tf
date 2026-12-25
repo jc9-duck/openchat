@@ -54,3 +54,21 @@ output "cognito_logout_urls" {
   description = "Application sign-out return URLs configured on the app client."
   value       = var.enable_cognito ? var.cognito_logout_urls : null
 }
+
+# F-16: public addresses. The web API serves the live site, the local one only
+# http://localhost:5173. Null until enable_cognito is true.
+
+output "api_url" {
+  description = "Base URL of the API that serves the live site."
+  value       = try(aws_api_gateway_stage.main["web"].invoke_url, null)
+}
+
+output "api_local_url" {
+  description = "Base URL of the API for local development."
+  value       = try(aws_api_gateway_stage.main["local"].invoke_url, null)
+}
+
+output "alarm_topic_arn" {
+  description = "SNS topic the alarms notify. Subscribe your address to it once."
+  value       = one(aws_sns_topic.alarms[*].arn)
+}

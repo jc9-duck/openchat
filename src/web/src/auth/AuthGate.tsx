@@ -5,6 +5,8 @@ import type { AuthSession, AuthState, Notice } from './session'
 export interface Account {
   label: string
   onSignOut: () => void
+  /** The current access token, for calls to the API only. */
+  getAccessToken: () => string | undefined
 }
 
 const NOTICES: Record<Notice, string> = {
@@ -40,7 +42,11 @@ function SessionGate({ session, children }: { session: AuthSession; children: (a
   }, [session])
 
   if (state.status === 'signed-in') {
-    return children({ label: state.user.label, onSignOut: () => void session.signOut() })
+    return children({
+      label: state.user.label,
+      onSignOut: () => void session.signOut(),
+      getAccessToken: session.getAccessToken,
+    })
   }
 
   if (state.status === 'loading') {
