@@ -1,6 +1,6 @@
 # Cost inventory
 
-What OpenChat is expected to be charged for. **The OpenTofu state bucket, static frontend, and Cognito sign-in are deployed; the base API is not yet applied.** No costs have been measured per service: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
+What OpenChat is expected to be charged for. **The OpenTofu state bucket, static frontend, Cognito sign-in, and the base API are deployed.** No costs have been measured per service: every figure here is an expectation. It lists cost drivers from the approved plan; check the linked AWS pricing pages for current rates and free-tier terms. Update it in the same PR as any change that adds a cost driver.
 
 ## Inventory
 

@@ -1,6 +1,6 @@
 # OpenTofu configuration
 
-**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) were deployed on 2026-12-24. The base API (F-16, F-17) is defined but **not yet applied**. No chat backend exists. The bootstrap steps below are needed only for a new account or a rebuild.
+**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) were deployed on 2026-12-24. The base API (F-16, F-17) was applied and live-tested on 2026-12-25. No chat backend exists. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
@@ -361,7 +361,7 @@ The app uses the code flow with PKCE (S256), `state`, and `nonce`, rotates refre
 
 `dev/api.tf` defines two Regional REST APIs from one definition: `openchat-dev-web` for the live site and `openchat-dev-local` for `http://localhost:5173`. Each allows only its own browser origin. They share two Lambda functions from [`src/api`](../src/api/README.md): `GET /health` (no authorization) and `GET /me` (Cognito access token; returns only `sub`). Both exist only with `enable_cognito = true`.
 
-**Not yet applied.** Nothing in this section has been tested against AWS.
+**Applied on 2026-12-25.** See [what was verified](#verified-on-2026-12-25).
 
 ### Account-wide logging role
 
@@ -438,6 +438,22 @@ Do not paste tokens or your `sub` into issues, PRs, or chat.
 7. **Logs.** In the `/aws/apigateway/openchat-dev-web` log group, check that entries hold no token, header, or user detail.
 
 A token from another app client is covered only by unit tests: the pool has one client.
+
+A new deployment took about a minute to answer every request with the new behavior, so wait before retesting after a change.
+
+### Verified on 2026-12-25
+
+| Check | Result |
+|---|---|
+| Health 200, missing and malformed token 401, on both APIs | Passed |
+| Preflight 200 and a foreign origin not echoed, on both APIs | Passed |
+| Sign in on the live site, then `GET /me` returns only `sub` | Passed |
+| Access token 200, ID token 401 | Passed |
+| Bad signature 401 | First answered 403; fixed in [#135](https://github.com/jc9-duck/openchat/pull/135), then passed with a made-up token |
+| Expired access token 401 | Passed, 90 seconds after expiry |
+| Live API access log holds no tokens or email addresses | Passed |
+
+Not verified: sign-in from a local dev server, the browser console on the live page, the local API's access log, alarm email delivery, and a token from another app client.
 
 ### Security and reliability decisions
 
