@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the web app and apply infra/dev. Run by the repository owner, not by
+# Build the web app and API functions, then apply infra/dev. Run by the repository owner, not by
 # coding agents (see AGENTS.md). Needs an AWS session, for example:
 #
 #   AWS_PROFILE=your-sso-profile bash infra/deploy.sh
@@ -55,6 +55,7 @@ output_value() {
 login_url="$(output_value cognito_hosted_ui_url)"
 client_id="$(output_value cognito_app_client_id)"
 issuer="$(output_value cognito_issuer_url)"
+api_url="$(output_value api_url)"
 
 if [ -z "$login_url$client_id$issuer" ]; then
   echo "WARNING: no Cognito outputs yet. This build will show \"Sign-in isn't set up\"."
@@ -62,6 +63,17 @@ if [ -z "$login_url$client_id$issuer" ]; then
 elif [ -z "$login_url" ] || [ -z "$client_id" ] || [ -z "$issuer" ]; then
   die "only some Cognito outputs exist; finish the Cognito apply first (see infra/README.md)"
 fi
+if [ -n "$login_url" ] && [ -z "$api_url" ]; then
+  echo "WARNING: no API output yet. This build will not call the API."
+  echo "If this apply creates the API, run this script again afterwards."
+fi
+
+step "Building the API functions"
+(
+  cd src/api
+  npm ci
+  npm run build
+)
 
 step "Building the web app"
 (
@@ -70,6 +82,7 @@ step "Building the web app"
   VITE_COGNITO_LOGIN_URL="$login_url" \
     VITE_COGNITO_CLIENT_ID="$client_id" \
     VITE_COGNITO_ISSUER="$issuer" \
+    VITE_API_URL="$api_url" \
     npm run build
 )
 
@@ -107,3 +120,14 @@ status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 5 --retr
   die "could not reach $url"
 [ "$status" = "200" ] || die "$url returned $status"
 echo "$url returned 200"
+
+api_url="$(tofu -chdir=infra/dev output -json | node -e '
+  const all = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+  process.stdout.write(all.api_url?.value ?? "")
+')"
+if [ -n "$api_url" ]; then
+  status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 5 --retry-delay 10 --retry-all-errors "$api_url/health")" ||
+    die "could not reach the API health route"
+  [ "$status" = "200" ] || die "the API health route returned $status"
+  echo "API health returned 200"
+fi

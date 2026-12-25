@@ -1,12 +1,13 @@
 import { AssistantRuntimeProvider } from '@assistant-ui/react'
 import { useRef, useState } from 'react'
+import { ApiStatus } from './api/ApiStatus'
 import type { Account } from './auth/AuthGate'
 import { ConversationList } from './components/ConversationList'
 import { ModelDisplay } from './components/ModelDisplay'
 import { Thread } from './components/Thread'
 import { useDemoRuntime } from './demo/useDemoRuntime'
 
-export function App({ account }: { account: Account }) {
+export function App({ account, apiUrl }: { account: Account; apiUrl?: string | null }) {
   const { runtime, activeTitle } = useDemoRuntime()
   // Only affects narrow screens; the list is always visible on wide ones.
   const [listOpen, setListOpen] = useState(false)
@@ -60,6 +61,7 @@ export function App({ account }: { account: Account }) {
           <div className="main-header">
             <h2 className="title">{activeTitle}</h2>
             <ModelDisplay />
+            {apiUrl && <ApiStatus apiUrl={apiUrl} getAccessToken={account.getAccessToken} />}
           </div>
           <Thread />
         </main>
