@@ -2,7 +2,7 @@
 
 OpenChat is a public, open-source reference implementation for running a ChatGPT/Claude-style chat experience without depending on closed consumer AI products.
 
-**Status: proof of concept.** The site is live at <https://openchat.jeffcooper.dev>, behind Google sign-in (F-15). A first streamed chat with one model, NVIDIA Nemotron 3 Super 120B through Amazon Bedrock, is in the code (F-29, F-30) but **not yet deployed**, so the live site still shows demo data. Chats are not saved. Deployed today: remote state, the static frontend on the CloudFront Free plan with AWS WAF, Cognito with Google and a two-user allowlist (F-13, F-14), and a small authenticated API (F-16, F-17). The rest of the architecture below is planned. GitHub Actions workflows check pull requests (repository hygiene, web and API lint, typecheck, tests and build, and OpenTofu formatting and validity); there are no deployment pipelines.
+**Status: proof of concept.** The site is live at <https://openchat.jeffcooper.dev>, behind Google sign-in (F-15). A first streamed chat with one model, NVIDIA Nemotron 3 Super 120B through Amazon Bedrock, is deployed (F-29, F-30). Chats are not saved. Also deployed: remote state, the static frontend on the CloudFront Free plan with AWS WAF, Cognito with Google and a two-user allowlist (F-13, F-14), and a small authenticated API (F-16, F-17). The rest of the architecture below is planned. GitHub Actions workflows check pull requests (repository hygiene, web and API lint, typecheck, tests and build, and OpenTofu formatting and validity); there are no deployment pipelines.
 
 To run the web app with Node.js 22 LTS (22.13 or later):
 
@@ -43,7 +43,7 @@ The repository is in its bootstrap phase:
 - F-13 adds [Cognito configuration](infra/README.md#sign-in-f-13-cognito-with-google-apple-optional) for Google sign-in (Apple is optional and deferred), applied by the owner. F-14 adds the two-user sign-up allowlist and the login domain, also applied.
 - F-15 adds [browser sign-in, sign-out, and session restore](src/web/README.md#authentication) and a tighter Content Security Policy. It is deployed.
 - F-16 and F-17 add the [base API](infra/README.md#base-api-f-16-f-17): a health route and a Cognito-protected identity route. Deployed and live-tested on 2026-12-25.
-- F-29 and F-30 add [streaming chat](infra/README.md#chat-f-29-f-30) with one [reviewed model](config/README.md) and a spending cap. Not yet deployed.
+- F-29 and F-30 add [streaming chat](infra/README.md#chat-f-29-f-30) with one [reviewed model](config/README.md) and a spending cap. Deployed on 2026-12-26.
 - F-03 adds the OpenTofu state bootstrap and `dev` root; see the [OpenTofu runbook](infra/README.md) for the manual steps and credential-free checks. The remote-state bucket has been bootstrapped.
 - The automated PR checks are `bash .github/scripts/repository-checks.sh`, the [web application commands](src/web/README.md#commands), and the OpenTofu checks in the [runbook](infra/README.md#credential-free-checks). None deploys anything; do not infer additional commands from the planned architecture.
 
