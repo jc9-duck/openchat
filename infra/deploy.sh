@@ -2,9 +2,10 @@
 # Build the web app and API functions, then apply infra/dev. Run by the repository owner, not by
 # coding agents (see AGENTS.md). Needs an AWS session, for example:
 #
-#   AWS_PROFILE=your-sso-profile bash infra/deploy.sh
+#   AWS_PROFILE=your-sso-profile bash infra/deploy.sh [--yes]
 #
-# Nothing is changed in AWS until you type "yes" after reading the plan.
+# Nothing is changed in AWS until you type "yes" after reading the plan. With
+# --yes it applies the plan without asking, including anything it destroys.
 set -euo pipefail
 
 die() {
@@ -15,6 +16,13 @@ die() {
 step() {
   printf '\n== %s\n' "$*"
 }
+
+assume_yes=false
+if [ "$#" -eq 1 ] && [ "$1" = "--yes" ]; then
+  assume_yes=true
+elif [ "$#" -ne 0 ]; then
+  die "usage: bash infra/deploy.sh [--yes]"
+fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -30,7 +38,7 @@ done
 [ -z "$(git status --porcelain -- src infra)" ] || die "there are untracked files in src/ or infra/"
 
 git fetch --quiet origin main
-[ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || die "main does not match origin/main; run: git pull"
+[ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || die "main does not match origin/main; run: git pull --ff-only"
 
 [ -f infra/backend.hcl ] || die "infra/backend.hcl is missing (see infra/README.md)"
 [ -f infra/dev/terraform.tfvars ] || [ -n "${TF_VAR_hosted_zone_id:-}" ] ||
@@ -100,11 +108,15 @@ case "$code" in
     step "Nothing to change"
     ;;
   2)
-    printf '\nRead the plan above, especially anything to be changed or destroyed.\n'
-    printf 'Type "yes" to apply it: '
-    answer=""
-    read -r answer || true
-    [ "$answer" = "yes" ] || die "not applied"
+    if "$assume_yes"; then
+      printf '\n--yes: applying the plan above without asking.\n'
+    else
+      printf '\nRead the plan above, especially anything to be changed or destroyed.\n'
+      printf 'Type "yes" to apply it: '
+      answer=""
+      read -r answer || true
+      [ "$answer" = "yes" ] || die "not applied"
+    fi
 
     step "Applying"
     tofu -chdir=infra/dev apply -input=false "$plan"

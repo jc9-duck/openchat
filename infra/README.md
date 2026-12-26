@@ -1,6 +1,6 @@
 # OpenTofu configuration
 
-**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) were deployed on 2026-12-24. The base API (F-16, F-17) was applied and live-tested on 2026-12-25. Chat (F-29, F-30) is configured but not yet applied. The bootstrap steps below are needed only for a new account or a rebuild.
+**Status:** the remote-state bucket has been bootstrapped. The `dev` root defines the static frontend (F-12), which the owner applied on 2026-12-22. The CloudFront Free plan with WAF was applied the same day. Cognito sign-in (F-13, F-14) has been applied. The browser sign-in and tighter CSP (F-15) were deployed on 2026-12-24. The base API (F-16, F-17) was applied and live-tested on 2026-12-25. Chat (F-29, F-30) was applied on 2026-12-26. The bootstrap steps below are needed only for a new account or a rebuild.
 
 | Directory | Purpose | State key |
 | --- | --- | --- |
@@ -390,7 +390,7 @@ source ~/.config/openchat/google-env.sh
 bash infra/deploy.sh
 ```
 
-The script builds the functions, plans, and applies only after you type `yes`. **Run it a second time** after the first API apply: the web build needs the API address, which exists only afterwards. The second plan should change only the site files.
+The script builds the functions, plans, and applies only after you type `yes`. `bash infra/deploy.sh --yes` skips that question and applies whatever the plan says, including anything it destroys, so use it only for a change you have already planned or do not need to review. **Run it a second time** after the first API apply: the web build needs the API address, which exists only afterwards. The second plan should change only the site files.
 
 On the first run expect only additions (the two APIs and their parts, two functions with roles and log groups, the account role, four alarms, one SNS topic) plus the `security_headers` CloudFront function changed in place. **Stop if the plan replaces or destroys the user pool or app client.**
 
@@ -473,7 +473,7 @@ Not verified: sign-in from a local dev server, the browser console on the live p
 
 ## Chat (F-29, F-30)
 
-`POST /chat` streams one model's reply through both APIs. [`dev/chat.tf`](dev/chat.tf) adds the count table and the chat role's permissions; [`dev/api.tf`](dev/api.tf) adds the route with a `STREAM` integration. Nothing is saved apart from the count. **Not yet applied.**
+`POST /chat` streams one model's reply through both APIs. [`dev/chat.tf`](dev/chat.tf) adds the count table and the chat role's permissions; [`dev/api.tf`](dev/api.tf) adds the route with a `STREAM` integration. Nothing is saved apart from the count. **Applied on 2026-12-26**; see [what was verified](#chat-verified-on-2026-12-26).
 
 ### Settings
 
@@ -552,6 +552,21 @@ After `deploy.sh`: run [`api-smoke.sh`](#live-tests) on both APIs, repeat the lo
 
 - **Cap.** Set `chat_daily_limit` to the number already used today plus one, apply, and send two messages: the second says the daily limit is reached. Restore it. The count is in the `openchat-dev-chat-usage` table.
 - **Logs.** `/aws/lambda/openchat-dev-api-chat` holds no prompt, reply, or token.
+
+### Chat verified on 2026-12-26
+
+| Check | Result |
+| --- | --- |
+| Model available and authorized; Bedrock invocation logging query returned no configuration | Passed (owner) |
+| `converse` with `reasoning_effort: none`: correct answer, no reasoning content | Passed (owner) |
+| Signed-in chat from `localhost` through the local API, text arriving in pieces | Passed (owner) |
+| Signed-in chat on the live site | Passed (owner) |
+| `api-smoke.sh` on the live API, without a token, after the site deploy | Passed |
+| The same on the local API, after the backend apply | Passed |
+
+Just after the backend apply, one live request (`POST /chat` without a token) answered 403; a retry answered 401. A new deployment still rolling out is the likely cause, but that was not confirmed.
+
+Not verified: **Stop** and **New chat** against the deployed API, the daily and monthly caps, what the chat function's log holds, alarm email delivery, and `chat-stream.sh`.
 
 ### Turning chat off, and recovery
 
