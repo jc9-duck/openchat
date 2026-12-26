@@ -198,3 +198,75 @@ variable "chat_reserved_concurrency" {
   type        = number
   default     = -1
 }
+
+# ---------------------------------------------------------------------------
+# F-19 to F-25 (#139): saved conversations.
+# ---------------------------------------------------------------------------
+
+variable "conversation_users" {
+  description = "Who may save, by slot. sub is the user's Cognito sub (from GET /me); without it the slot's key exists but nobody can use it. kms_key_arn is optional: name an existing key to use instead of creating one. Set in the ignored terraform.tfvars."
+  type = map(object({
+    sub         = optional(string)
+    kms_key_arn = optional(string)
+  }))
+  default = {
+    "user-1" = {}
+    "user-2" = {}
+  }
+
+  validation {
+    condition = alltrue([
+      for slot, user in var.conversation_users :
+      can(regex("^user-[0-9]+$", slot)) &&
+      (user.sub == null ? true : can(regex("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", user.sub))) &&
+      (user.kms_key_arn == null ? true : can(regex("^arn:aws:kms:[a-z0-9-]+:[0-9]{12}:key/", user.kms_key_arn)))
+    ])
+    error_message = "Slots are named user-1, user-2, ...; sub is a lowercase UUID; kms_key_arn is a full key ARN, not an alias."
+  }
+
+  validation {
+    condition     = length(distinct([for u in values(var.conversation_users) : u.sub if u.sub != null])) == length([for u in values(var.conversation_users) : u.sub if u.sub != null])
+    error_message = "Each sub may appear once."
+  }
+}
+
+variable "conversation_max_count" {
+  description = "Most saved conversations per user."
+  type        = number
+  default     = 100
+}
+
+variable "conversation_max_messages" {
+  description = "Most messages in one saved conversation."
+  type        = number
+  default     = 200
+}
+
+variable "conversation_max_bytes" {
+  description = "Largest save request, in bytes."
+  type        = number
+  default     = 262144
+}
+
+variable "conversation_max_versions" {
+  description = "Most saves of one conversation. Every save keeps another object version."
+  type        = number
+  default     = 200
+}
+
+variable "conversation_lock_days" {
+  description = "Object Lock (governance) period for each saved version. The owner can still delete."
+  type        = number
+  default     = 365
+
+  validation {
+    condition     = var.conversation_lock_days >= 1 && floor(var.conversation_lock_days) == var.conversation_lock_days
+    error_message = "Give a whole number of days, 1 or more."
+  }
+}
+
+variable "conversation_teardown" {
+  description = "Only when killing the site: removes the rules that stop an administrator deleting saved conversations. See infra/README.md."
+  type        = bool
+  default     = false
+}

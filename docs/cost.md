@@ -6,7 +6,7 @@ What OpenChat is expected to be charged for. **The OpenTofu state bucket, static
 
 | Item | Charged for | Fixed or usage | Planned control |
 | --- | --- | --- | --- |
-| [KMS customer-managed keys](https://aws.amazon.com/kms/pricing/) | Each key per month (USD 1 as of December 2026; first and second rotations each add USD 1) | **Fixed** | Two demo keys only. Keys scheduled for deletion are not charged |
+| [KMS customer-managed keys](https://aws.amazon.com/kms/pricing/) | Each key per month (USD 1 as of December 2026; first and second rotations each add USD 1) | **Fixed** | Two keys, one per user (#139). Keys scheduled for deletion are not charged |
 | [KMS requests](https://aws.amazon.com/kms/pricing/) | Encrypt, decrypt, and data-key API calls | Usage | Bounded by two users |
 | [Bedrock tokens](https://aws.amazon.com/bedrock/pricing/) | Input and output tokens, by model | Usage | On-demand only, one model, bounded context and output length, [a cap on chats](#chat-f-29-f-30) |
 | [CloudFront](https://aws.amazon.com/cloudfront/pricing/) | Free flat-rate plan: no monthly charge and no overage charges | **Fixed** (USD 0) | 1 million requests and 100 GB a month; cache hashed static assets, compression |
@@ -17,7 +17,7 @@ What OpenChat is expected to be charged for. **The OpenTofu state bucket, static
 | [CloudWatch alarms](https://aws.amazon.com/cloudwatch/pricing/) (F-16) | Alarm metrics beyond 10 | Covered by the free allowance | Four standard alarm metrics; no detailed API metrics |
 | [SNS](https://aws.amazon.com/sns/pricing/) (F-16) | Requests and email deliveries | Usage | Alarm email only |
 | [S3](https://aws.amazon.com/s3/pricing/) | Storage and requests (site assets, message bodies, OpenTofu state) | Usage | Lifecycle rules for old object versions |
-| [DynamoDB on-demand](https://aws.amazon.com/dynamodb/pricing/) | Read and write requests, storage | Usage | On-demand capacity, no provisioned throughput. Today: only the chat count |
+| [DynamoDB on-demand](https://aws.amazon.com/dynamodb/pricing/) | Read and write requests, storage | Usage | On-demand capacity, no provisioned throughput. Today: the chat count, and saved-conversation entries once #139 is applied |
 | [CloudWatch Logs](https://aws.amazon.com/cloudwatch/pricing/) | Log ingestion and retention | Usage | Explicit retention period on every log group; no prompt or completion logging |
 | [Route 53](https://aws.amazon.com/route53/pricing/) | DNS queries. Alias queries to CloudFront are not charged. The existing `jeffcooper.dev` hosted zone already has its own monthly charge | Usage | Reuse the zone; alias records; no new zone or domain |
 | [AWS WAF](https://aws.amazon.com/waf/pricing/) | One web ACL and one rate-based rule | Covered by the CloudFront Free plan | Billed separately if the plan is not in place (see below) |
@@ -66,6 +66,16 @@ Raising `chat_max_output_tokens` to 4,096 raises the largest chat to about USD 0
 **Without the cap**, the throttles alone would allow about 390,000 chats a month, roughly USD 2,200 if every one were the largest. Throttling is not a cap; the count is.
 
 **What the cap does not cover:** API requests that never reach the model (see [Abuse](#base-api-f-16-f-17)), and any other use of Bedrock in the account. The `chat-volume` alarm fires at 30 model calls in an hour.
+
+## Saved conversations (#139)
+
+**This adds the only fixed charge: two KMS keys**, USD 2 a month from the day they are created, about USD 4 after the first yearly rotation and USD 6 after the second ([KMS pricing](https://aws.amazon.com/kms/pricing/)). A user who brings a key from their own account pays for it there.
+
+Everything else is billed by use: KMS requests (20,000 a month free), S3 storage and requests, on-demand DynamoDB, one function, its logs, and its routes. One new alarm makes ten alarm metrics, the whole free allowance.
+
+**Versions.** Every save stores the conversation again and keeps the old one. At the limits (100 conversations of 100 saves, averaging 128 KB) one user holds about 1.3 GB, about USD 0.03 a month at USD 0.023 per GB. These are estimates; nothing has been measured. Deleting a conversation removes its versions. Object Lock has no charge.
+
+The IAM roles, OIDC provider, and STS calls have no charge. There is no point-in-time recovery, S3 access logging, or CloudTrail data events.
 
 ## Budgets are not a spending cap
 

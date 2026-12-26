@@ -331,6 +331,8 @@ resource "aws_api_gateway_deployment" "main" {
   triggers = {
     redeployment = sha1(jsonencode([
       filesha1("${path.module}/api.tf"),
+      filesha1("${path.module}/conversations.tf"),
+      local.conversation_methods,
       local.api_routes,
       each.value,
       aws_cognito_user_pool.main[0].arn,
@@ -346,6 +348,9 @@ resource "aws_api_gateway_deployment" "main" {
     aws_api_gateway_integration.options,
     aws_api_gateway_integration_response.options,
     aws_api_gateway_gateway_response.cors,
+    aws_api_gateway_integration.conversations,
+    aws_api_gateway_integration.conversations_options,
+    aws_api_gateway_integration_response.conversations_options,
   ]
 }
 
@@ -472,7 +477,7 @@ resource "aws_api_gateway_account" "main" {
 }
 
 # ---------------------------------------------------------------------------
-# Alarms: nine standard alarm metrics, inside the free allowance of ten.
+# Alarms: ten standard alarm metrics, the whole free allowance of ten.
 #
 # A streamed reply takes as long as the model writes, and a failure partway
 # through is still HTTP 200. So there is no API-wide latency alarm, which every
@@ -588,6 +593,17 @@ locals {
       statistic   = "Maximum"
       percentile  = null
       threshold   = 45000
+      period      = 300
+      periods     = 1
+    }
+    conversations-errors = {
+      description = "The saved-conversations function crashed or timed out"
+      namespace   = "AWS/Lambda"
+      metric      = "Errors"
+      dimensions  = { FunctionName = "openchat-dev-api-conversations" }
+      statistic   = "Sum"
+      percentile  = null
+      threshold   = 1
       period      = 300
       periods     = 1
     }
