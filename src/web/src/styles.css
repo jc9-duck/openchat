@@ -59,17 +59,15 @@ p {
   transform: none;
 }
 
-/* Desktop first: a sidebar beside the thread. */
 .app {
   display: grid;
-  grid-template-columns: 18rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
 }
 
 .header {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -80,14 +78,6 @@ p {
 
 .brand {
   font-size: 1.125rem;
-}
-
-.demo-badge {
-  padding: 0 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  color: var(--muted);
 }
 
 .button {
@@ -109,45 +99,6 @@ p {
 .button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.list-toggle {
-  display: none;
-}
-
-.sidebar {
-  overflow-y: auto;
-  padding: 0.75rem;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-}
-
-.conversation-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.conversation-trigger {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.conversation[data-active] .conversation-trigger {
-  background: var(--bg);
-  border-color: var(--border);
-  font-weight: 600;
 }
 
 .main,
@@ -180,7 +131,8 @@ p {
   font-weight: 600;
 }
 
-.model-status {
+.message-status {
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
@@ -246,36 +198,10 @@ p {
   color: var(--muted);
 }
 
-/* Narrow screens: the conversation list is toggled from the header. */
+/* Narrow screens: keep the header short. */
 @media (max-width: 45rem) {
-  .app {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-
-  .list-toggle {
-    display: block;
-  }
-
-  /* Keep the header to two rows. */
   .account-label {
     display: none;
-  }
-
-  .sidebar {
-    display: none;
-    max-height: 40vh;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .sidebar[data-open='true'] {
-    display: block;
-  }
-
-  /* Keep the thread in the flexible row while the list is hidden. */
-  .main {
-    grid-row: 3;
   }
 }
 

@@ -12,16 +12,24 @@ export function Thread() {
         tabIndex={0}
       >
         <ThreadPrimitive.Messages>
-          {({ message }) => (
-            <MessagePrimitive.Root className={`message message-${message.role}`}>
-              <h3 className="message-author">
-                {message.role === 'user' ? 'You' : 'Assistant (demo)'}
-              </h3>
-              <div className="message-text">
-                <MessagePrimitive.Parts />
-              </div>
-            </MessagePrimitive.Root>
-          )}
+          {({ message }) => {
+            const { notice, waiting } = message.metadata.custom as { notice?: string; waiting?: boolean }
+            return (
+              <MessagePrimitive.Root className={`message message-${message.role}`}>
+                <h2 className="message-author">{message.role === 'user' ? 'You' : 'Assistant'}</h2>
+                {/* Parts are rendered as text, never as HTML. */}
+                <div className="message-text">
+                  <MessagePrimitive.Parts />
+                </div>
+                {waiting && <p className="message-status">Waiting for the model…</p>}
+                {notice && (
+                  <p className="message-status" role="alert">
+                    {notice}
+                  </p>
+                )}
+              </MessagePrimitive.Root>
+            )
+          }}
         </ThreadPrimitive.Messages>
       </ThreadPrimitive.Viewport>
       <Composer />

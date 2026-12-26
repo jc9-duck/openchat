@@ -1,6 +1,6 @@
 # OpenChat web shell
 
-A React, Vite, and TypeScript chat layout built on [assistant-ui](https://github.com/assistant-ui/assistant-ui) primitives (F-11), behind Google sign-in through Cognito (F-15). The chat itself runs on demo data: there is no chat backend or model, and no messages are stored. With `VITE_API_URL` set, it makes one authenticated call to show that the [API](../api/README.md) accepts the session. The site is at <https://openchat.jeffcooper.dev>; [`infra/`](../../infra/README.md#static-frontend-f-12) publishes the `npm run build` output.
+A React, Vite, and TypeScript chat layout built on [assistant-ui](https://github.com/assistant-ui/assistant-ui) primitives (F-11), behind Google sign-in through Cognito (F-15). Chat goes to the [API](../api/README.md#chat), which streams the model's reply. With `VITE_API_URL` set, it also makes one authenticated call to show that the API accepts the session. The site is at <https://openchat.jeffcooper.dev>; [`infra/`](../../infra/README.md#static-frontend-f-12) publishes the `npm run build` output.
 
 ## Requirements
 
@@ -19,6 +19,14 @@ Run these from `src/web`:
 | `npm test` | Vitest and Testing Library smoke tests |
 | `npm run build` | Typecheck and production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
+
+## Chat
+
+One chat, held in memory: a reload, **New chat**, or signing out discards it. Each message is sent with as many recent exchanges as fit the API's limits. **Stop** cancels the browser's request and keeps the text that arrived; the model may [keep generating](../api/README.md#chat) on the server.
+
+Replies are shown as plain text, so markup in them is never run. Markdown and code highlighting are not implemented (#31). Errors are shown as fixed messages ([`client.ts`](src/chat/client.ts)), never as server or model text. Without `VITE_API_URL`, sending a message says chat isn't set up.
+
+The model's name is read from [`config/model.json`](../../config/README.md).
 
 ## Sign-in settings
 
@@ -81,6 +89,6 @@ A compromised dependency would run as the site's own script, which the policy ca
 - `src/auth/`: sign-in, session, and the sign-in page, with their tests.
 - `src/api/`: the authenticated call to the API and its status line.
 - `src/components/`: locally owned UI components over assistant-ui's unstyled primitives.
-- `src/demo/`: fixtures and the in-memory assistant-ui runtime. Replace these when a backend exists.
+- `src/chat/`: the streaming client, the choice of turns to resend, and the in-memory assistant-ui runtime.
 
 The tests run in jsdom, which has no layout engine. Check narrow-screen layout (360px) and color contrast in a real browser.

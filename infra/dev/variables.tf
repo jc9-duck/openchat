@@ -149,3 +149,52 @@ variable "apple_private_key" {
   default     = null
   sensitive   = true
 }
+
+# ---------------------------------------------------------------------------
+# F-29: chat and its spending cap. Change a value and apply.
+# ---------------------------------------------------------------------------
+
+variable "chat_enabled" {
+  description = "Turn chat on or off without removing anything."
+  type        = bool
+  default     = true
+}
+
+variable "chat_daily_limit" {
+  description = "Most chats per UTC day, for all users together. 0 allows none."
+  type        = number
+  default     = 100
+
+  validation {
+    condition     = var.chat_daily_limit >= 0 && floor(var.chat_daily_limit) == var.chat_daily_limit
+    error_message = "Give a whole number, 0 or more."
+  }
+}
+
+variable "chat_monthly_limit" {
+  description = "Most chats per UTC calendar month, for all users together. 0 allows none. See docs/cost.md before raising it."
+  type        = number
+  default     = 2000
+
+  validation {
+    condition     = var.chat_monthly_limit >= 0 && floor(var.chat_monthly_limit) == var.chat_monthly_limit
+    error_message = "Give a whole number, 0 or more."
+  }
+}
+
+variable "chat_max_output_tokens" {
+  description = "Longest reply, in model output tokens."
+  type        = number
+  default     = 1024
+
+  validation {
+    condition     = var.chat_max_output_tokens >= 1 && var.chat_max_output_tokens <= 4096 && floor(var.chat_max_output_tokens) == var.chat_max_output_tokens
+    error_message = "Give a whole number from 1 to 4096."
+  }
+}
+
+variable "chat_reserved_concurrency" {
+  description = "Most chats running at once, or -1 for no reservation. AWS refuses a reservation that would leave the account under its unreserved minimum."
+  type        = number
+  default     = -1
+}
