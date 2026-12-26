@@ -5,7 +5,7 @@
 | Directory | Purpose | State key |
 | --- | --- | --- |
 | `bootstrap/` | One-time creation of the remote-state bucket | `bootstrap/terraform.tfstate` |
-| `dev/` | The single development root configuration (static frontend, Cognito, base API, chat) | `dev/terraform.tfstate` |
+| `dev/` | The single development root configuration (static frontend, Cognito, base API, chat, saved conversations) | `dev/terraform.tfstate` |
 
 ## State design
 
@@ -571,6 +571,74 @@ Not verified: **Stop** and **New chat** against the deployed API, the daily and 
 ### Turning chat off, and recovery
 
 Set `chat_enabled = false` and apply. To stop it at once without applying, set the function's reserved concurrency to 0 (`aws lambda put-function-concurrency --function-name openchat-dev-api-chat --reserved-concurrent-executions 0`); the next apply puts it back. To reset a count, delete its item from the table.
+
+## Saved conversations (#139)
+
+[`dev/conversations.tf`](dev/conversations.tf): one KMS key per user, a versioned S3 bucket with Object Lock, a DynamoDB table, a role that only a signed-in user's ID token can unlock, and one function behind [`/conversations`](../src/api/README.md#saved-conversations). Design and limits of the protection: [ADR 0001](../docs/adr/0001-zero-data-retention.md). **Not yet applied or tested live.**
+
+### Map the users to keys
+
+A key is usable only once its slot names a user's `sub`. Sign in on the live site, open developer tools, reload, and copy `sub` from the response of the `me` request. Add it to the ignored `infra/dev/terraform.tfvars`:
+
+```hcl
+conversation_users = {
+  "user-1" = { sub = "<your sub>" }
+  "user-2" = {}
+}
+```
+
+**The second user** gets a key too, which nobody can use. Until mapped they get `403 saving_unavailable`. After their first sign-in, add their `sub` and deploy again. (They can read it the same way, or find the user in the Cognito console.)
+
+**Bring your own key (optional).** Set `kms_key_arn` on a slot to use an existing symmetric key instead of creating one. Its key policy must allow `kms:Encrypt`, `kms:Decrypt`, and `kms:GenerateDataKey` to the role in the `conversations_role_arn` output, with the condition `"cognito-idp.<region>.amazonaws.com/<pool id>:sub": "<their sub>"`. Disabling it stops reads and saves; delete still works. Changing a slot's key does not re-encrypt what was saved, and removing a slot that had a created key fails on `prevent_destroy`. A key in another account has not been tried.
+
+### Deploy
+
+From a checkout of `main`, after merge:
+
+```bash
+git switch main && git pull --ff-only
+export AWS_PROFILE=your-sso-profile
+aws sso login
+source ~/.config/openchat/google-env.sh
+bash infra/deploy.sh
+```
+
+Expect only additions: two KMS keys and aliases, the bucket and its settings, the table and its resource policy, an IAM OIDC provider, two roles, one function and log group, the `/conversations` routes on both APIs, one alarm, and four outputs; each API gets a new deployment. **Stop if the plan destroys or replaces the user pool, app client, REST APIs, or CloudFront distribution.**
+
+The session also needs rights for `kms`, `dynamodb`, and `iam:CreateOpenIDConnectProvider`.
+
+### Live smoke test
+
+Run it from the checkout you deployed from, on both APIs. It asks for your access and ID tokens at hidden prompts: both are in the response of the `token` request in developer tools. Never paste them anywhere else.
+
+```bash
+export AWS_PROFILE=your-sso-profile
+bash tests/live/conversations-smoke.sh "$(tofu -chdir=infra/dev output -raw api_url)" https://openchat.jeffcooper.dev
+bash tests/live/conversations-smoke.sh "$(tofu -chdir=infra/dev output -raw api_local_url)" http://localhost:5173
+```
+
+It saves, lists, reads, updates, and deletes a made-up conversation. It also checks that your administrator session cannot read, write, or delete it, that your signed-in session cannot reach another user's key, folder, or entries, and that no version or entry is left.
+
+If saving fails with `failed`, the KMS key condition on `sub` may not apply to the call S3 makes for you. That has not been tested. Report it; do not loosen the key policy.
+
+### Teardown
+
+**Only when taking the site down.** This permanently deletes every saved conversation.
+
+1. Add `conversation_teardown = true` to `terraform.tfvars` and apply. This removes the rules that stop an administrator deleting.
+2. Empty the bucket, every version included:
+
+   ```bash
+   bucket="$(tofu -chdir=infra/dev output -raw conversations_bucket_name)"
+   while batch="$(aws s3api list-object-versions --bucket "$bucket" --max-keys 500 --no-paginate --output json \
+     --query '{Objects: [Versions[], DeleteMarkers[]][].{Key: Key, VersionId: VersionId}}')" &&
+     [[ "$batch" == *'"Key"'* ]]; do
+     aws s3api delete-objects --bucket "$bucket" --bypass-governance-retention --delete "$batch" --query 'length(Errors || `[]`)'
+   done
+   ```
+
+   Each line should print `0`. Anything else means some objects were not deleted: stop.
+3. The bucket and keys have `prevent_destroy`. Removing them is a reviewed change that drops it. KMS keys are deleted after a 30-day wait, and are not billed while waiting.
 
 ## Recovery
 

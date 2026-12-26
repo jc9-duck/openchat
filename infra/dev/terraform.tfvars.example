@@ -23,3 +23,10 @@ hosted_zone_id = "your-hosted-zone-id"
 # apple_private_key     = <<-KEY
 #   paste-the-contents-of-your-p8-file
 # KEY
+
+# Saved conversations (#139). Your sub is in the response of GET /me. A slot
+# without a sub gets a key that nobody can use yet.
+# conversation_users = {
+#   "user-1" = { sub = "00000000-0000-0000-0000-000000000000" }
+#   "user-2" = {}
+# }

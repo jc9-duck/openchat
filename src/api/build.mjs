@@ -4,7 +4,7 @@ import { build } from 'esbuild'
 import { rm } from 'node:fs/promises'
 
 await rm('dist', { recursive: true, force: true })
-for (const name of ['health', 'me', 'chat']) {
+for (const name of ['health', 'me', 'chat', 'conversations']) {
   await build({
     entryPoints: [`src/${name}.ts`],
     outfile: `dist/${name}/index.mjs`,

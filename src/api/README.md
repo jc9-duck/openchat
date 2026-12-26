@@ -7,10 +7,12 @@ The Lambda functions behind the REST API (F-16, F-17, F-29). Infrastructure: [`i
 | `GET /health` | None | `{"status":"ok"}` |
 | `GET /me` | Cognito access token | `{"sub":"..."}`, the caller's tenant identifier and nothing else |
 | `POST /chat` | Cognito access token | The model's reply, streamed (see [Chat](#chat)) |
+| `GET /conversations` | Access and ID token | The caller's saved conversations (see [Saved conversations](#saved-conversations)) |
+| `GET`, `PUT`, `DELETE /conversations/{id}` | Access and ID token | Read, save, or delete one |
 
 ## Commands
 
-Node.js 22 LTS. Run from `src/api`: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. The build writes one bundled ES module per function to `dist/`, which OpenTofu zips. The chat function bundles the AWS SDK clients for Bedrock and DynamoDB; the others have no dependencies.
+Node.js 22 LTS. Run from `src/api`: `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. The build writes one bundled ES module per function to `dist/`, which OpenTofu zips. The chat and conversations functions bundle the AWS SDK clients they use; the others have no dependencies.
 
 ## How a request is checked
 
@@ -53,6 +55,47 @@ A stream with neither `done` nor `error` is broken. A failure before the reply s
 Order of work: check the caller, then whether chat is on, then the body; count the chat in DynamoDB ([`usage.ts`](src/chat/usage.ts)); then call Bedrock `ConverseStream` ([`model.ts`](src/chat/model.ts)). If the count cannot be written, the model is not called. Reasoning output is discarded.
 
 **Stop does not stop the model.** Lambda does not interrupt a streaming function when the client disconnects, so generation can continue, and be billed, up to the output limit. A stopped chat also counts toward the cap.
+
+## Saved conversations
+
+Infrastructure: [`conversations.tf`](../../infra/dev/conversations.tf). Design: [ADR 0001](../../docs/adr/0001-zero-data-retention.md). Nothing calls these routes yet; the UI is a later pass.
+
+Send the access token in `Authorization` and the ID token in `X-Id-Token`. The function trades the ID token for credentials limited to that user; its own role can reach no data.
+
+`{id}` is a lowercase UUID that the caller chooses. `PUT` takes only this, with `version` 0 to create and otherwise the version last seen:
+
+```json
+{ "version": 0, "messages": [{ "role": "user", "content": "Hello" }] }
+```
+
+The first message is the user's. At most 4,000 characters for a user message and 20,000 for an assistant one.
+
+| Success (200) | Body |
+| --- | --- |
+| List | `{"conversations":[{"id","title","version","state","createdAt","updatedAt"}]}`, newest first. `title` is null if it cannot be decrypted |
+| Read | The same fields plus `messages`, in the order saved |
+| Save | The same fields without `messages` |
+| Delete | `{"id","deleted":true}`, also when there was nothing to delete |
+
+`state` is `saved`, `incomplete` (a first save did not finish: retry with `version` 0, or delete), or `deleting` (delete again).
+
+| Status | `code` |
+| --- | --- |
+| 400 | `invalid_request` |
+| 401 | `unauthorized` |
+| 403 | `saving_unavailable` (no key is mapped to this user) |
+| 404 | `not_found` |
+| 409 | `version_conflict`, `limit_reached`, `delete_incomplete` |
+| 500, 502, 503 | `failed`, `integrity_failed`, `delete_incomplete`, `unavailable` |
+
+| Limit (OpenTofu variable) | Default |
+| --- | --- |
+| `conversation_max_count`, per user | 100 |
+| `conversation_max_messages` | 200 |
+| `conversation_max_bytes`, per request | 262,144 |
+| `conversation_max_versions`, saves of one conversation | 200 |
+
+**Order of a save:** record a new conversation first, so no content is ever unlisted; write the object; then point the entry at that version, only if the entry is unchanged. **Order of a delete:** mark the entry, remove every version, then remove the entry.
 
 ## Adding a route
 

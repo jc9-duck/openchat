@@ -72,3 +72,25 @@ output "alarm_topic_arn" {
   description = "SNS topic the alarms notify. Subscribe your address to it once."
   value       = one(aws_sns_topic.alarms[*].arn)
 }
+
+# #139: saved conversations. Used by tests/live/conversations-smoke.sh.
+
+output "conversations_bucket_name" {
+  description = "Private bucket of saved conversations."
+  value       = one(aws_s3_bucket.conversations[*].bucket)
+}
+
+output "conversations_table_name" {
+  description = "Table of saved conversation entries."
+  value       = one(aws_dynamodb_table.conversations[*].name)
+}
+
+output "conversations_role_arn" {
+  description = "Role a signed-in user's ID token unlocks."
+  value       = local.conversation_data_role
+}
+
+output "conversation_key_arns" {
+  description = "Each user slot's KMS key."
+  value       = local.conversation_key_arns
+}
