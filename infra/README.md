@@ -1,6 +1,6 @@
 # OpenTofu configuration
 
-**Status of the owner's deployment:** version 0.59.1 was deployed on 2027-01-01, with nobody invited (#234). The owner says the new screens look good in testing, but no feature-by-feature result is recorded. The owner confirmed on 2026-12-31 that the site works at its new address. Applied does not mean tested. Dated records below say what was checked. A new copy starts at [Deploy your own copy](#deploy-your-own-copy). Moving a copy to another account in your organization: [account move](../docs/account-move.md). Running, revoking, incidents, and teardown: [operations guide](../docs/operations.md).
+**Status of the owner's deployment:** since 2027-01-02 the site has run in a new AWS account; `/version.json` reported version 0.61.2 that day. The owner has tried sign-in and chat there. Model calls temporarily go through a role in [another account](model-account/README.md) (#334). The dated records below were made on the old account's copy unless they say otherwise, and have not been repeated. Applied does not mean tested. A new copy starts at [Deploy your own copy](#deploy-your-own-copy). Moving a copy to another account in your organization: [account move](../docs/account-move.md). Running, revoking, incidents, and teardown: [operations guide](../docs/operations.md).
 
 | Directory | Purpose | State key |
 | --- | --- | --- |

@@ -6,12 +6,12 @@ ConceptChat is how a security practitioner thinks an AI chat tool should work. Y
 
 - **Zero Data Retention by default:** a new conversation is not saved unless you say so.
 - **Per-user encryption:** what you save is encrypted with a key for your account alone.
-- **Open-weight models** on Amazon Bedrock, in the AWS account of whoever runs the copy (yours, if you run your own), not a closed consumer AI product.
+- **Open-weight models** on Amazon Bedrock, not a closed consumer AI product.
 - **No tool or web search runs on its own:** both stay off until you turn them on, and each call waits for your approval.
 - **Open source:** inspect it, challenge it, run your own.
 - **Bring your own key:** coming soon. Today only whoever runs a copy can set it up, by naming an existing AWS KMS key for a user.
 
-Know the limits. This is not end-to-end encryption: the server reads your messages, and whoever runs a copy could change who has access. Amazon Bedrock processes every message, and AWS may check it automatically for abuse. Zero Data Retention covers only what this app stores, and some records are still kept.
+Know the limits. This is not end-to-end encryption: the server reads your messages, and whoever runs a copy could change who has access. Amazon Bedrock processes every message, and AWS may check it automatically for abuse. The models normally run in the same AWS account as the rest of the copy; whoever runs it can have them run in another AWS account for a time, and that account’s logging and retention settings then apply to your messages. Zero Data Retention covers only what this app stores, and some records are still kept.
 
 It is a proof of concept: an individual’s project for learning and demonstration, not a commercial service.
 
@@ -56,5 +56,5 @@ Only accounts that whoever runs this copy has approved. There is no public sign-
 
 - Replies can be wrong or made up, even when they sound sure. Check anything that matters.
 - Web search results are written by strangers and can be wrong or hostile. A link you can click is one no check found against, which is not the same as safe.
-- Keeping two real users’ data apart, saving across two devices, the spending limits have not been tried live, and many newer features have no recorded live test.
+- Keeping two real users’ data apart, saving across two devices, and the spending limits have not been tried live, and many features have no recorded live test.
 - These claims have been tested internally, not independently reviewed, and [some are not yet proven](https://github.com/jc9-duck/conceptchat#not-yet-proven). It’s open source, so test it yourself and tell us what you find by [filing a GitHub issue](https://github.com/jc9-duck/conceptchat/issues/new). Found a security flaw? [Report it privately](https://github.com/jc9-duck/conceptchat/security/advisories/new), not in a public issue.

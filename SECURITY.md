@@ -35,8 +35,16 @@ Public credit can be given with the reporter's permission.
 
 ## Security posture
 
-In the code, and deployed in the owner's copy unless noted (version 0.59.1 on
-2027-01-01):
+In the code, and deployed in the owner's copy unless noted. Since 2027-01-02
+that copy has run in a new AWS account (version 0.61.2 that day). The owner has
+tried sign-in and chat there; the live checks and dates below are from the old
+account's copy and have not been repeated.
+
+For now, model calls go through an invoke-only role in a second AWS account
+([why and how](infra/model-account/README.md), #334). Prompts and replies are
+processed there. That account's Bedrock invocation logging must be off and its
+data retention mode `none`; the deploy cannot check either, and no check of them
+is recorded.
 
 - A private S3 origin behind CloudFront with security headers, and an AWS WAF rate limit per IP address (not load tested).
 - Google sign-in through Cognito with a deny-by-default allowlist. No application passwords.
@@ -49,7 +57,8 @@ In the code, and deployed in the owner's copy unless noted (version 0.59.1 on
 - Web search off unless the deployer turns it on, each query approved by the user. A source can be clicked only if automated checks found nothing against its site, which does not mean it is safe. A request that names a blocked site is refused; a site named without its domain is not caught. Outside Zero Data Retention, with most live checks still open ([#244](https://github.com/jc9-duck/conceptchat/issues/244), [review](docs/web-search-design.md#threat-review)).
 - Logs without prompts, replies, or tokens.
 - A usage record of metadata only, never content ([what is kept](docs/data-kept.md)).
-- Deployed with that version, with no recorded live test of each: export, conversation titles, search and archive, editing a message, keys for invited users (nobody invited yet), and `Strict-Transport-Security` and `nosniff` on the functions' answers ([review](docs/security-review.md#second-pass-features-added-since-2027-01-01)).
+- Deployed, with no recorded live test of each: export, conversation titles, search and archive, editing a message, keys for invited users (nobody invited yet), and `Strict-Transport-Security` and `nosniff` on the functions' answers ([review](docs/security-review.md#second-pass-features-added-since-2027-01-01)).
+- `Permissions-Policy` and `Cross-Origin-Opener-Policy` on the site, HSTS and `nosniff` on API Gateway's preflight and error answers, and a title request refused for a blocked site (#6). Deployed on 2027-01-02, not checked live.
 - No secrets, account identifiers, or OpenTofu state in source control.
 - The dependency installs and builds in a deploy run without the deployer's AWS session, and on macOS in a sandbox ([limits](infra/README.md#deploy-or-update), #177). Off macOS the AWS files can still be read.
 

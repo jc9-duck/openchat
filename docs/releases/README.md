@@ -5,7 +5,7 @@ Only the owner decides when to release. Nothing here costs money beyond the depl
 ## 1. Prepare the release pull request
 
 1. Go through the [checklist](https://github.com/jc9-duck/conceptchat/issues/273). Finish or waive each item of the MVP definition of done, and say which were waived (#42).
-2. Bring the [release notes](v1.0.0.md) up to date, above all the known issues: they describe 2027-01-01 (version 0.59.1). Bring the status in [SECURITY.md](../../SECURITY.md) and the [README](../../README.md#current-status) up to date too.
+2. Bring the [release notes](v1.0.0.md) up to date, above all the known issues: check them against what is on `main` and what is live. Bring the status in [SECURITY.md](../../SECURITY.md) and the [README](../../README.md#current-status) up to date too.
 3. In [CHANGELOG.md](../../CHANGELOG.md), replace "not yet released" with the date.
 4. Commit with the marker alone on its own line, on a branch from a current `main`:
 
