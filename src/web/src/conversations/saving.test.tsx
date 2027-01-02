@@ -4,7 +4,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import { afterEach, beforeEach, describe, expect, test, vi, onTestFinished } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { App } from '../App'
 import { textOf, type SavedMessage } from './api'
 import { hideWelcome } from '../test/welcome'
@@ -451,33 +451,19 @@ describe('what reading the memories says about saving (#232)', () => {
   })
 })
 
-test('the shield never stores a chat that already has messages (#272)', async () => {
+test.each([
+  ['an empty chat', false],
+  ['a chat with messages', true],
+])('the shield stores nothing in %s (#336)', async (_, asked) => {
   const { user } = start()
-  await ask(user, 'private words')
-  await screen.findByRole('button', { name: 'Regenerate' })
+  if (asked) {
+    await ask(user, 'private words')
+    await screen.findByRole('button', { name: 'Regenerate' })
+  }
   await user.click(screen.getByRole('button', { name: /^Privacy/ }))
   expect(toggle()).toBeChecked()
-  expect(savedCalls()).toHaveLength(0)
-})
-
-test('the shield in an empty chat saves what is said next (#272)', async () => {
-  const { user } = start()
-  await user.click(screen.getByRole('button', { name: /^Privacy/ }))
-  expect(toggle()).not.toBeChecked()
-  expect(savedCalls()).toHaveLength(0)
-  await ask(user, 'keep this')
-  await says('Saved.')
-  expect(methods()).toContain('PUT')
-})
-
-test('the shield changes nothing where this account cannot save (#272)', async () => {
-  const usual = fetchMock.getMockImplementation()!
-  fetchMock.mockImplementation(async (url, init) =>
-    url.endsWith('/memories') ? json(403, { code: 'saving_unavailable' }) : usual(url, init),
-  )
-  onTestFinished(() => void fetchMock.mockImplementation(usual))
-  const { user } = start()
-  await waitFor(() => expect(toggle()).toBeDisabled())
-  await user.click(screen.getByRole('button', { name: /^Privacy/ }))
+  await ask(user, 'more words')
+  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Regenerate' })).toHaveLength(1))
   expect(toggle()).toBeChecked()
+  expect(savedCalls()).toHaveLength(0)
 })

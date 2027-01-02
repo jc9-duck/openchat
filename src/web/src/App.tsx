@@ -306,7 +306,6 @@ export function App({
                     </>
                   )}
                   <PrivacyButton
-                    store={store}
                     state={state}
                     open={panel === 'privacy'}
                     seen={!!seen.privacy}

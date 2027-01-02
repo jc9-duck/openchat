@@ -47,28 +47,31 @@ test('one panel is open at a time, and Escape closes it', async () => {
 
 const zdr = () => screen.getByRole('switch', { name: 'Zero Data Retention', hidden: true })
 
-test('the first press of the shield in an empty chat turns saving on, and only the first', async () => {
+test('pressing the shield never changes Zero Data Retention (#336)', async () => {
   const user = userEvent.setup()
   show()
-  expect(zdr()).toBeChecked()
 
-  await user.click(privacy())
-  expect(zdr()).not.toBeChecked()
+  // On by default, and the button says so, in its name too.
+  expect(privacy()).toHaveTextContent('ZDR')
+  expect(privacy()).toHaveAccessibleName('Privacy: ZDR. Zero Data Retention is on. Details')
+
+  // The first press and later ones only open and close the panel.
+  for (const open of ['true', 'false', 'true']) {
+    await user.click(privacy())
+    expect(privacy()).toHaveAttribute('aria-expanded', open)
+    expect(zdr()).toBeChecked()
+    expect(privacy()).not.toHaveTextContent('Saved')
+  }
+
+  // Only the switch turns it off, and the shield does not turn it back on.
+  await user.click(zdr())
+  expect(privacy()).not.toHaveTextContent('ZDR')
   expect(privacy()).toHaveTextContent('Saved')
   expect(privacy()).toHaveAccessibleName('Privacy: Saved. Zero Data Retention is off. Details')
   expect(screen.getByText('Off: this chat is saved, encrypted with your key, until you delete it.')).toBeVisible()
-
-  // Closing and opening again changes nothing.
   await user.click(privacy())
   await user.click(privacy())
   expect(zdr()).not.toBeChecked()
-
-  // The switch turns it back on, and the icon does not turn it off again.
-  await user.click(zdr())
-  await user.click(privacy())
-  await user.click(privacy())
-  expect(zdr()).toBeChecked()
-  expect(privacy()).not.toHaveTextContent('Saved')
 })
 
 test('an open panel has no automatically detectable accessibility violations', async () => {

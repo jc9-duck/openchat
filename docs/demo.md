@@ -32,7 +32,7 @@ On a phone, the side menu is closed until you open it:
 
 ### 3. Zero Data Retention
 
-It is on for every new conversation, so this app does not save it. Here the shield was pressed in an empty chat, which turns it off: the button reads **Saved**, and the panel says what is kept.
+It is on for every new conversation, so this app does not save it, and the shield button is lit and says **ZDR**. Here the shield was pressed to open the panel and the switch turned off: the button reads **Saved**, and the panel says what is kept.
 
 | Desktop | Phone |
 | --- | --- |
@@ -72,8 +72,8 @@ Web search is optional for whoever runs the copy, and off until you turn it on. 
 
 **Steps**
 
-1. **A: nothing saved by default.** Sign in, send a message, then reload. The chat is gone, and **Saved conversations** does not list it.
-2. **A: choose to save.** In the new, empty chat, press the shield once. Check that the button reads **Saved**, send a message, and wait for the reply. Reload, then open it from **Saved conversations**.
+1. **A: nothing saved by default.** Sign in, check that the shield says **ZDR**, send a message, then reload. The chat is gone, and **Saved conversations** does not list it.
+2. **A: choose to save.** In the new, empty chat, press the shield and turn the **Zero Data Retention** switch off. Check that the button reads **Saved**, send a message, and wait for the reply. Reload, then open it from **Saved conversations**.
 3. **A: add a memory.** Under **Memory**, add a harmless line such as "I grow herbs". Memories are kept even with Zero Data Retention on.
 4. **A: approve a search** (only if the copy has web search). Press the globe, ask something current, read the query, then choose **Approve** or **Don't allow**.
 5. **B: sees none of it.** In the other profile, sign in. A's conversation and memory should not appear.
