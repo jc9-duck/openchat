@@ -14,6 +14,14 @@ updates:
     groups:
       npm:
         patterns: ['*']
+    ignore:
+      # typescript-eslint accepts TypeScript below 6.1 only. Remove this when it accepts 7.
+      - dependency-name: typescript
+        versions: ['7.x']
+      # The types must match the Node major the checks run on (22). Remove this when
+      # the checks move to a newer Node, and update @types/node in that change.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
