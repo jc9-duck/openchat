@@ -64,3 +64,15 @@ variable "owner_tag" {
   type        = string
   default     = "openchat"
 }
+
+variable "model_role_arn" {
+  description = "The same value as model_role_arn in infra/dev (#334): the one role in another account that the chat and model check functions may assume. Blank (the default) adds nothing to the boundary."
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.model_role_arn == "" || can(regex("^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_-]+$", var.model_role_arn))
+    error_message = "Give the ARN of one IAM role, without a path or wildcards, or leave it blank."
+  }
+}

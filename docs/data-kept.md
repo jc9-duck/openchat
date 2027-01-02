@@ -27,6 +27,8 @@ A user can [export](../src/web/README.md#export) their saved conversations (#62)
 
 The light or dark choice (`openchat.theme`, #257), "Don't show again" on the welcome (`openchat.welcome.hidden`), and a closed side menu on a wide screen (`openchat.menu`, #302) are kept in this browser only and are never sent to the server. Choosing System removes the first.
 
+**Models through another account (#334, temporary, off by default).** If the deployer sets [`model_role_arn`](../infra/model-account/README.md), prompts and replies are processed by Bedrock in a second AWS account, and CloudTrail records of model calls are written there. That account's invocation logging must be off and its data retention mode `none`; the app and its deploy script do not check either.
+
 ## Audit mode
 
 The deployer sets `usage_audit_mode`. Users cannot choose it.

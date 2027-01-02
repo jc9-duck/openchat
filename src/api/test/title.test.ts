@@ -43,6 +43,7 @@ interface Setup {
   hangs?: boolean
   fail?: string
   tools?: Deps['tools']
+  modelReady?: () => Promise<void>
 }
 
 async function run(setup: Setup = {}) {
@@ -88,6 +89,7 @@ async function run(setup: Setup = {}) {
       env: { ...env, ...setup.env },
       now: () => new Date('2026-12-25T12:00:00Z'),
       budgetMs: 5000,
+      ...(setup.modelReady && { modelReady: setup.modelReady }),
       tools: setup.tools,
     },
   )
@@ -227,4 +229,17 @@ test('the cheapest offered model is used unless an offered one is named', () => 
   expect(titleModel(offered, offered.at(-1)!.id)!.choice.modelId).toBe(offered.at(-1)!.id)
   expect(titleModel(offered, 'not.offered')!.choice.modelId).toBe(cheapest.choice.modelId)
   expect(titleModel([])).toBeNull()
+})
+
+// #334: the model is in another account, and its role cannot be assumed.
+test('a model role that cannot be assumed costs a title nothing', async () => {
+  const { status, body, bedrock, writes } = await run({
+    modelReady: async () => {
+      throw new Error(SECRET)
+    },
+  })
+  expect([status, body]).toEqual([503, { code: 'unavailable' }])
+  expect(bedrock).not.toHaveBeenCalled()
+  expect(writes).toEqual([])
+  expect(logged).toEqual([['chat_title_failed: model_role']])
 })

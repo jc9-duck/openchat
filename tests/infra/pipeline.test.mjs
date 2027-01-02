@@ -51,6 +51,15 @@ function decide(names, action, resource, context = {}) {
   return matching.some((s) => s.Effect === 'Deny') ? 'deny' : matching.length ? 'allow' : 'none'
 }
 
+// #334: the one more statement, while model_role_arn is set.
+const modelRole = 'arn:aws:iam::111111111111:role/conceptchat-model-invoke'
+const modelRoleStatement = () =>
+  JSON.parse(read('infra/pipeline/policies/boundary-model-role.json.tftpl').replace(/\$\{(\w+)\}/g, (_, key) => {
+    const known = { ...values, model_role_arn: modelRole }
+    assert.ok(key in known, `unknown template value ${key}`)
+    return known[key]
+  }))
+
 const planRole = ['read', 'plan', 'deny-data', 'deny-control']
 const deployRole = ['read', 'deploy', 'deny-data', 'deny-control']
 const arn = (service, resource, region = 'eu-west-1') => `arn:aws:${service}:${region}:${account}:${resource}`
@@ -343,5 +352,55 @@ case "$*" in *assume-role*) echo "KEYID SECRETKEY SESSIONTOKEN" ;; esac`,
   const published = run.stdout.replace(/^::add-mask::.*$/gm, '') + run.stderr + readFileSync(join(dir, 'summary'), 'utf8')
   for (const word of ['PRIVATE', '123456789012', 'private.example', 'private-bucket', 'SECRETKEY']) {
     assert.ok(!published.includes(word), `${word} is in:\n${published}`)
+  }
+})
+
+test('with model_role_arn blank the boundary allows no role to be assumed', () => {
+  assert.ok(!policy('boundary').Statement.some((s) => list(s.Action).some((a) => like(a, 'sts:AssumeRole'))))
+  assert.match(read('infra/pipeline/main.tf'), /boundary_with_model_role = var\.model_role_arn == "" \? local\.boundary : /)
+  assert.match(read('infra/pipeline/main.tf'), /policy\s+= local\.boundary_with_model_role/)
+})
+
+test('with it set, only chat and the check may assume only that role', () => {
+  const statement = modelRoleStatement()
+  assert.deepEqual(
+    [statement.Effect, statement.Action, statement.Resource],
+    ['Allow', 'sts:AssumeRole', modelRole],
+  )
+  const may = (role, resource) =>
+    like(statement.Resource, resource) && holds(statement.Condition, { 'aws:PrincipalArn': iam(`role/${role}`) })
+  for (const role of ['openchat-dev-api-chat', 'openchat-dev-model-check']) {
+    assert.ok(may(role, modelRole), role)
+    assert.ok(!may(role, 'arn:aws:iam::111111111111:role/another'), role)
+  }
+  for (const role of ['openchat-dev-api-me', 'openchat-dev-conversations-user']) assert.ok(!may(role, modelRole), role)
+  const whole = { ...policy('boundary'), Statement: [...policy('boundary').Statement, statement] }
+  assert.ok(JSON.stringify(whole).length <= 6144, 'the boundary is too long with the model role')
+  // The pipeline's own roles still may not: they never call a model.
+  for (const role of [planRole, deployRole]) assert.equal(decide(role, 'sts:AssumeRole', modelRole), 'deny')
+})
+
+test('the app asks for the role, and names it to the functions, only when it is set', () => {
+  const main = read('infra/dev/main.tf')
+  assert.match(main, /model_role_environment = var\.model_role_arn == "" \? \{\} : /)
+  assert.match(main, /model_role_statements = var\.model_role_arn == "" \? \[\] : \[\{\s+Effect\s+= "Allow"\s+Action\s+= "sts:AssumeRole"\s+Resource = var\.model_role_arn\s/)
+  for (const file of ['chat.tf', 'model-check.tf']) assert.match(read(`infra/dev/${file}`), /local\.model_role_statements/, file)
+  for (const file of ['api.tf', 'model-check.tf']) assert.match(read(`infra/dev/${file}`), /local\.model_role_environment/, file)
+})
+
+// #334: the role in the other account.
+test('the model role invokes only what chat may, and trusts only the two app roles', () => {
+  const role = read('infra/model-account/main.tf')
+  const actions = [...role.matchAll(/Action\s+= "([^"]+)"/g)].map((match) => match[1])
+  assert.deepEqual(actions, ['sts:AssumeRole', 'bedrock:InvokeModelWithResponseStream', 'bedrock:InvokeModelWithResponseStream'])
+  assert.match(role, /Effect\s+= "Deny"\s+Action\s+= "bedrock:InvokeModelWithResponseStream"\s+Resource = local\.excluded_model_arns/)
+  assert.match(role, /for name in \["openchat-dev-api-chat", "openchat-dev-model-check"\]/)
+  assert.match(role, /ArnEquals = \{ "aws:PrincipalArn" = local\.app_roles \}/)
+  assert.match(role, /project = "conceptchat"/)
+  assert.equal(role.match(/^resource "/gm).length, 2)
+  // The same lists as infra/dev/chat.tf.
+  for (const list of ['families', 'exclude']) {
+    assert.ok(role.includes(`local.model_config.discovery.${list} :`), list)
+    assert.ok(read('infra/dev/chat.tf').includes(`local.model_config.discovery.${list} :`), list)
   }
 })

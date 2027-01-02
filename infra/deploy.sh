@@ -239,6 +239,18 @@ again. Logs already written stay until you delete them. See infra/README.md."
   *) die "could not tell whether Bedrock model invocation logging is on in $region (unexpected answer), so nothing was applied" ;;
 esac
 
+# #334: with model_role_arn set, models are called in another account, which the
+# check above does not cover. Not set means blank. The value is not printed.
+model_role="$(tofu -chdir=infra/dev show -json "$plan" | node -e '
+  const plan = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+  process.stdout.write(plan.variables?.model_role_arn?.value ? "set" : "")
+')" || die "could not read model_role_arn from the plan; nothing was applied"
+if [ -n "$model_role" ]; then
+  echo "NOTE: model_role_arn is set, so prompts are processed and billed in another AWS account.
+This script cannot check that account. In $region, its Bedrock model invocation logging must be off
+and its data retention mode none: see infra/model-account/README.md."
+fi
+
 [ "$ci" != plan ] || exit 0
 
 case "$code" in

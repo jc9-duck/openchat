@@ -1,10 +1,10 @@
-import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { KMSClient } from '@aws-sdk/client-kms'
 import { STSClient } from '@aws-sdk/client-sts'
 import type { APIGatewayProxyEvent, Context } from 'aws-lambda'
 import type { Writable } from 'node:stream'
 import { handleChat } from './chat/handle'
+import { modelAccess } from './models/model-account'
 import { LIST_FILE, readBlockedList } from './tools/blocked'
 import { domainChecker } from './tools/domain-check'
 import { gatewayClient } from './tools/gateway'
@@ -21,8 +21,9 @@ declare const awslambda: {
   }
 }
 
-// One retry at most: a retry happens only before the reply starts.
-const bedrock = new BedrockRuntimeClient({ maxAttempts: 2 })
+// One retry at most: a retry happens only before the reply starts. In another
+// account while MODEL_ROLE_ARN is set (#334).
+const models = modelAccess(process.env)
 const dynamo = new DynamoDBClient({ maxAttempts: 2 })
 
 // Memory (#165) is read with the caller's own session. AssumeRoleWithWebIdentity
@@ -63,7 +64,8 @@ const tools =
 
 export const handler = awslambda.streamifyResponse(async (event, stream, context) => {
   await handleChat(event, {
-    bedrock,
+    bedrock: models.bedrock,
+    modelReady: models.ready,
     dynamo,
     open: (statusCode, headers) => awslambda.HttpResponseStream.from(stream, { statusCode, headers }),
     env: process.env,

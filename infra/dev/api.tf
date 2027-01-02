@@ -87,7 +87,7 @@ locals {
       # Long enough to write a whole 4,096-token reply (#158). The browser's
       # idle limit (src/web/src/chat/client.ts) is set just above it.
       timeout = 180
-      environment = merge(local.user_data_environment, local.slot_keys_environment, local.web_search_chat_environment, {
+      environment = merge(local.user_data_environment, local.slot_keys_environment, local.web_search_chat_environment, local.model_role_environment, {
         # Whether the MCP servers may be turned on: the Gateway may be there for search alone.
         TOOLS_ENABLED = tostring(var.tools_enabled)
         # The read-only memory session names the table by ARN (#165).

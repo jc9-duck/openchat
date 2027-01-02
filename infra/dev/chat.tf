@@ -136,7 +136,9 @@ resource "aws_iam_role_policy" "chat" {
         Effect   = "Allow"
         Action   = "dynamodb:UpdateItem"
         Resource = aws_dynamodb_table.usage_audit[0].arn
-      }]
+      }],
+      # To call models through another account (#334), only while that is set.
+      local.model_role_statements
     )
   })
 }

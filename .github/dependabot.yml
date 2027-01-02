@@ -30,6 +30,7 @@ updates:
     directories:
       - /infra/bootstrap
       - /infra/dev
+      - /infra/model-account
       - /infra/pipeline
       - /infra/tag-test
     schedule:

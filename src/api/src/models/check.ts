@@ -17,6 +17,8 @@ import { testTools } from './tool-test'
 
 export interface Deps {
   bedrock: Pick<BedrockRuntimeClient, 'send'>
+  /** Rejects if the models cannot be reached at all (model-account.ts). */
+  modelReady?(): Promise<void>
   /** Bedrock's control API, to list models. */
   models: Pick<BedrockClient, 'send'>
   fetch: typeof fetch
@@ -48,6 +50,15 @@ export async function checkModels(deps: Deps): Promise<Summary> {
   const maxTokens = Number(deps.env.MAX_OUTPUT_TOKENS)
   const timeoutMs = Number(deps.env.CALL_TIMEOUT_MS)
   if (!table || !(maxTokens >= 1) || !(timeoutMs >= 1)) throw new Error('not configured')
+
+  // #334: every call would fail, which would count against every model, so the
+  // stored list is left as it is.
+  try {
+    await deps.modelReady?.()
+  } catch {
+    console.error('model_check: model_role')
+    throw new Error('model_role')
+  }
 
   // Read first: if the table cannot be read, no model is called.
   const previous = await readStatus(deps.dynamo, table)

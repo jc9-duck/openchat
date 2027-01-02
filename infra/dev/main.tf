@@ -15,6 +15,14 @@ locals {
     : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.role_boundary_name}"
   )
 
+  # #334: nothing at all while model_role_arn is blank.
+  model_role_environment = var.model_role_arn == "" ? {} : { MODEL_ROLE_ARN = var.model_role_arn }
+  model_role_statements = var.model_role_arn == "" ? [] : [{
+    Effect   = "Allow"
+    Action   = "sts:AssumeRole"
+    Resource = var.model_role_arn
+  }]
+
   default_tags = {
     Project     = "openchat"
     Environment = "dev"

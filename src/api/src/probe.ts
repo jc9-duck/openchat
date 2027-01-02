@@ -2,6 +2,10 @@
  * The owner's check that every discovered model answers in this account. It makes
  * one or two small, billed Bedrock calls per model and effort level, outside the app's
  * usage cap. Run from src/api: `npm run probe`. Exits 1 if any call fails.
+ *
+ * It ignores the model role (MODEL_ROLE_ARN, #334), which only the deployed
+ * functions may assume: models are listed and called in the account of your own
+ * credentials. To check another account's models, use a profile for it.
  */
 import { BedrockClient } from '@aws-sdk/client-bedrock'
 import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime'

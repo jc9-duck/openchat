@@ -59,6 +59,16 @@ locals {
     state_bucket = var.state_bucket_name
     boundary_arn = "arn:${local.partition}:iam::${local.account}:policy/${local.pipeline}-boundary"
   }
+
+  boundary = templatefile("${path.module}/policies/boundary.json.tftpl", local.values)
+  # #334: one more statement, only while model_role_arn is set.
+  boundary_with_model_role = var.model_role_arn == "" ? local.boundary : jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(jsondecode(local.boundary).Statement, [
+      jsondecode(templatefile("${path.module}/policies/boundary-model-role.json.tftpl",
+      merge(local.values, { model_role_arn = var.model_role_arn })))
+    ])
+  })
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -72,7 +82,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 resource "aws_iam_policy" "boundary" {
   name        = "${local.pipeline}-boundary"
   description = "Ceiling for the roles of the app"
-  policy      = templatefile("${path.module}/policies/boundary.json.tftpl", local.values)
+  policy      = local.boundary_with_model_role
 }
 
 resource "aws_iam_policy" "pipeline" {

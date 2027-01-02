@@ -532,3 +532,26 @@ describe('chat', () => {
     expect(await chat(GEMMA, broken)).toEqual({ status: 503, called: [] })
   })
 })
+
+// #334: failing every call would hide every model, so the list is not touched.
+test('a check that cannot assume the model role calls nothing and keeps the list', async () => {
+  const touched = vi.fn()
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  await expect(
+    checkModels({
+      modelReady: async () => {
+        throw new Error('very-private-detail')
+      },
+      dynamo: { send: touched },
+      models: { send: touched },
+      bedrock: { send: touched },
+      fetch: touched as never,
+      env,
+      now: () => NOW,
+      remainingMs: () => 900_000,
+    }),
+  ).rejects.toThrow('model_role')
+  expect(touched).not.toHaveBeenCalled()
+  expect(error.mock.calls).toEqual([['model_check: model_role']])
+  error.mockRestore()
+})

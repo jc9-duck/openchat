@@ -1,0 +1,14 @@
+{
+  "Sid": "ModelRole",
+  "Effect": "Allow",
+  "Action": "sts:AssumeRole",
+  "Resource": "${model_role_arn}",
+  "Condition": {
+    "ArnEquals": {
+      "aws:PrincipalArn": [
+        "arn:${partition}:iam::${account}:role/${name}-api-chat",
+        "arn:${partition}:iam::${account}:role/${name}-model-check"
+      ]
+    }
+  }
+}

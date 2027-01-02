@@ -45,7 +45,7 @@ esac`,
 }
 
 // Runs `bash infra/deploy.sh --yes` in a pretend checkout.
-function deploy(t, { args = ['--yes'], actions, logging = 'null', awsFails = '', planCode = '2', region = 'eu-west-1', health403s = 0, wait, outputs = {}, files = [] } = {}) {
+function deploy(t, { args = ['--yes'], actions, logging = 'null', awsFails = '', planCode = '2', region = 'eu-west-1', health403s = 0, wait, outputs = {}, files = [], modelRole } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'deploy-test-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   for (const folder of ['bin', 'infra/dev', 'src/api/dist', 'src/web/dist']) {
@@ -77,7 +77,12 @@ function deploy(t, { args = ['--yes'], actions, logging = 'null', awsFails = '',
       LOGGING: logging,
       AWS_FAILS: awsFails,
       PLAN_CODE: planCode,
-      SHOWN: JSON.stringify({ variables: region ? { aws_region: { value: region } } : {} }),
+      SHOWN: JSON.stringify({
+        variables: {
+          ...(region && { aws_region: { value: region } }),
+          ...(modelRole !== undefined && { model_role_arn: { value: modelRole } }),
+        },
+      }),
       TF_VAR_use_custom_domain: 'false',
       OUTPUTS: JSON.stringify(Object.fromEntries(Object.entries(outputs).map(([name, value]) => [name, { value }]))),
       HEALTH_403S: String(health403s),
@@ -245,4 +250,21 @@ test('--ci-apply stops without a saved plan, or with invocation logging on', (t)
   const run = deploy(t, { args: ['--ci-apply'], actions: true, files: ['infra/dev/deploy.tfplan'], logging: 'object' })
   assert.match(run.stderr, /invocation logging is on/)
   assert.ok(!applied(run))
+})
+
+// #334: models in another account, which the logging check does not cover.
+for (const [name, modelRole] of [['not in the plan', undefined], ['blank', '']]) {
+  test(`says nothing about another account when model_role_arn is ${name}`, (t) => {
+    const run = deploy(t, { modelRole })
+    assert.equal(run.status, 0, run.stderr)
+    assert.doesNotMatch(run.stdout, /another AWS account/)
+  })
+}
+
+test('with model_role_arn set, says so without printing it, and still checks this account', (t) => {
+  const run = deploy(t, { modelRole: 'arn:aws:iam::000000000000:role/very-private-role' })
+  assert.equal(run.status, 0, run.stderr)
+  assert.match(run.stdout, /another AWS account/)
+  assert.doesNotMatch(run.stdout + run.stderr, /very-private-role/)
+  assert.match(run.calls, /get-model-invocation-logging-configuration/)
 })

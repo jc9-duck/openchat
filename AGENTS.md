@@ -4,7 +4,7 @@ Stable guidance for coding-agent sessions working in ConceptChat, whether they u
 
 ## What exists and which commands are real
 
-A React web app (`src/web`), Lambda functions (`src/api`), and OpenTofu (`infra/bootstrap`, `infra/dev`, `infra/pipeline`). The [deploy pipeline](infra/pipeline/README.md) (#4) is off until the owner sets it up; agents never apply `infra/pipeline`, approve a deployment, or change its GitHub settings. Current status is in the [README](README.md#current-status), not here.
+A React web app (`src/web`), Lambda functions (`src/api`), and OpenTofu (`infra/bootstrap`, `infra/dev`, `infra/pipeline`). The [deploy pipeline](infra/pipeline/README.md) (#4) is off until the owner sets it up; agents never apply `infra/pipeline` or [`infra/model-account`](infra/model-account/README.md) (a temporary role in another account, #334), approve a deployment, or change its GitHub settings. Current status is in the [README](README.md#current-status), not here.
 
 - Do not invent build, lint, format, typecheck, test, infrastructure, or deployment commands. The implemented commands are:
   - Repository checks (F-05): `bash .github/scripts/repository-checks.sh` (optionally with `<base-sha> <head-sha>`). Not an application build or test suite.
@@ -19,7 +19,7 @@ A React web app (`src/web`), Lambda functions (`src/api`), and OpenTofu (`infra/
   - Deploy pipeline tests (#4): `node --test tests/infra/pipeline.test.mjs`. It renders the IAM policy templates in `infra/pipeline/policies`, and runs the plan check and `ci.sh` against pretend tools, with no AWS. The `application-checks` workflow runs them.
   - Authorizer cache tests (#312): `node --test tests/infra/authorizer-cache.test.mjs`. It reads `infra/dev/api.tf` and runs its command against a pretend AWS CLI. The `application-checks` workflow runs them.
   - Pre-sign-up allowlist tests (F-14): `node --test tests/infra/pre-sign-up.test.mjs`. The `opentofu-checks` workflow runs them.
-  - OpenTofu 1.10 or later (F-03), credential-free: `tofu fmt -check -recursive infra`, and `tofu -chdir=<dir> init -backend=false` followed by `tofu -chdir=<dir> validate` for `infra/bootstrap`, `infra/dev` and `infra/pipeline`. The `opentofu-checks` workflow (F-05 Phase 3) runs them on pull requests to `main`.
+  - OpenTofu 1.10 or later (F-03), credential-free: `tofu fmt -check -recursive infra`, and `tofu -chdir=<dir> init -backend=false` followed by `tofu -chdir=<dir> validate` for `infra/bootstrap`, `infra/dev`, `infra/pipeline` and `infra/model-account`. The `opentofu-checks` workflow (F-05 Phase 3) runs them on pull requests to `main`.
 - Do not install a toolchain or add workflows unless the scoped issue explicitly requires it. Do not install anything globally.
 - Add real commands to this file only after the corresponding toolchain exists, and identify the issue that introduced it.
 - The only deployment command is `bash infra/deploy.sh` (F-12), run by the owner or, in CI mode, by the deploy workflow. The owner runs it; agents do not (see Agent safety rules). Verify only with what exists, and report honestly what was and was not run.

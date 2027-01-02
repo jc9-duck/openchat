@@ -82,7 +82,7 @@ resource "aws_iam_role_policy" "model_check" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -111,7 +111,10 @@ resource "aws_iam_role_policy" "model_check" {
         Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
         Resource = aws_dynamodb_table.model_status[0].arn
       },
-    ]
+      ],
+      # To call models through another account (#334), only while that is set.
+      local.model_role_statements
+    )
   })
 }
 
@@ -132,7 +135,7 @@ resource "aws_lambda_function" "model_check" {
   source_code_hash = data.archive_file.model_check[0].output_base64sha256
 
   environment {
-    variables = {
+    variables = merge(local.model_role_environment, {
       # With chat off, no model is called.
       CHAT_ENABLED = tostring(var.chat_enabled)
       # With tools or web search on, the check also tests which models can use
@@ -142,7 +145,7 @@ resource "aws_lambda_function" "model_check" {
       # The time chat gives a model: its function's timeout less 5 seconds.
       CALL_TIMEOUT_MS = tostring((local.api_routes.chat.timeout - 5) * 1000)
       STATUS_TABLE    = aws_dynamodb_table.model_status[0].name
-    }
+    })
   }
 
   depends_on = [aws_iam_role_policy.model_check, aws_cloudwatch_log_group.model_check]

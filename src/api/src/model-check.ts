@@ -4,18 +4,20 @@
  * from what Bedrock lists.
  */
 import { BedrockClient } from '@aws-sdk/client-bedrock'
-import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { checkModels } from './models/check'
+import { modelAccess } from './models/model-account'
 
-// The same attempts as chat.
-const bedrock = new BedrockRuntimeClient({ maxAttempts: 2 })
+// Calls models as chat does, so in another account while MODEL_ROLE_ARN is set
+// (#334). The list of models is read in this account.
+const access = modelAccess(process.env)
 const models = new BedrockClient({ maxAttempts: 2 })
 const dynamo = new DynamoDBClient({ maxAttempts: 2 })
 
 export const handler = (_event: unknown, context: { getRemainingTimeInMillis(): number }) =>
   checkModels({
-    bedrock,
+    bedrock: access.bedrock,
+    modelReady: access.ready,
     models,
     fetch,
     dynamo,
