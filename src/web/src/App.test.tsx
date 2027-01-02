@@ -265,7 +265,7 @@ test('reaches every control in order with Tab', async () => {
     input(),
     modelButton(),
     picker('Effort'),
-    screen.getByRole('button', { name: 'Privacy: Zero Data Retention is on. Details' }),
+    screen.getByRole('button', { name: 'Privacy: ZDR. Zero Data Retention is on. Details' }),
     screen.getByRole('button', { name: 'Chat details: cost and models' }),
   ]
   for (const element of expected) {

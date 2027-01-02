@@ -169,6 +169,7 @@ test('goes on from the picked reply with its model, with compare off and the oth
 test('saves nothing until a pick, and then only the picked reply', async () => {
   const user = await start()
   await user.click(screen.getByRole('button', { name: /^Privacy:/ }))
+  await user.click(screen.getByRole('switch', { name: 'Zero Data Retention' }))
   await compareWith(user, GPT_20.id)
   expect(screen.getByText(/Compare is on/)).toHaveTextContent('Only your message and the reply you pick are saved')
   await ask(user, 'Which is better?')

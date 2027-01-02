@@ -136,10 +136,10 @@ Nothing is written under the message box unless something is wrong. Text that us
 | Icon | Panel |
 | --- | --- |
 | Globe (only where search is offered) | The web search switch and notice |
-| Shield, filled while Zero Data Retention is on | The switch, save status, what is recorded and kept |
+| Shield, filled and blue with "ZDR" while Zero Data Retention is on, amber with "Saved" while off | The switch, save status, what is recorded and kept |
 | **i** | Spending budget, usage and estimated cost, when the models were checked |
 
-The first press of the globe in a tab turns search on. The first press of the shield in a tab turns Zero Data Retention off, but only in an empty chat (#272); while off it is amber and says "Saved". It never turns it on, and where this account cannot save, or saving is busy, it only opens the panel.
+The first press of the globe in a tab turns search on. The shield only opens and closes its panel (#336): only the switch there turns Zero Data Retention off or on. While on, which every new conversation is, the shield is lit: filled, outlined in the accent colour, with "ZDR". While off it is unfilled, amber, and says "Saved", as it also does for an opened saved conversation; a problem with saving takes the word away. The word is part of the button's name. On a narrow screen the model's name is cut short, so that the model picker and these buttons stay on one row.
 
 One panel is open at a time. It closes on its icon, on **Escape**, or on going back to the chat or the message box. A failed or unconfirmed save, a model list problem, a failed API check and recent errors are still shown without opening anything. A dot on the shield means there is something to read; pulses stop after three and are off with Reduce Motion.
 

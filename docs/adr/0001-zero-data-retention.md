@@ -8,7 +8,7 @@ ConceptChat exists to show the difference between a consumer chat that keeps his
 
 ## Decisions
 
-**No content is stored by default.** The chat route never writes content. It does write usage metadata ([#254](https://github.com/jc9-duck/conceptchat/issues/254), below). Saving uses separate routes that the browser calls only when the user turns Zero Data Retention off. That is the switch, or the first press of the shield icon in a tab while the chat is still empty (#272): the button then reads "Saved" in amber and the panel says the chat is saved. The icon never stores messages that were already there.
+**No content is stored by default.** The chat route never writes content. It does write usage metadata ([#254](https://github.com/jc9-duck/conceptchat/issues/254), below). Saving uses separate routes that the browser calls only when the user turns Zero Data Retention off with its switch, or on an opened saved conversation, which is already off. The shield icon only opens the panel with the switch (#336, which removed the first press turning it off, #272).
 
 **One role, unlocked by the user's own token.** The function passes the caller's ID token to STS `AssumeRoleWithWebIdentity`. AWS verifies it, and the role's policy and each KMS key policy test the token's `sub`. The function's own role reaches no data.
 
