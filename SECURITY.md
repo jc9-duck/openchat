@@ -43,8 +43,8 @@ account's copy and have not been repeated.
 For now, model calls go through an invoke-only role in a second AWS account
 ([why and how](infra/model-account/README.md), #334). Prompts and replies are
 processed there. That account's Bedrock invocation logging must be off and its
-data retention mode `none`; the deploy cannot check either, and no check of them
-is recorded.
+data retention mode `none`; the deploy cannot check either. Both were read on
+2027-01-02 and were as required; nothing watches them after that.
 
 - A private S3 origin behind CloudFront with security headers, and an AWS WAF rate limit per IP address (not load tested).
 - Google sign-in through Cognito with a deny-by-default allowlist. No application passwords.
