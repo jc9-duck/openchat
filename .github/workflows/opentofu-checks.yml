@@ -59,3 +59,9 @@ jobs:
         run: |
           tofu -chdir=infra/pipeline init -backend=false -input=false
           tofu -chdir=infra/pipeline validate
+
+      - name: Validate infra/model-account
+        if: ${{ !cancelled() }}
+        run: |
+          tofu -chdir=infra/model-account init -backend=false -input=false
+          tofu -chdir=infra/model-account validate

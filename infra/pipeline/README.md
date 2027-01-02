@@ -176,3 +176,7 @@ If you suspect misuse:
 2. Check what changed in CloudTrail, then deploy a reviewed `main` yourself.
 
 To remove the pipeline for good: remove `role_boundary_name`, deploy, then `tofu -chdir=infra/pipeline destroy`. The order matters, because a boundary in use cannot be deleted. The trail's bucket must be emptied first.
+
+## Models through another account (#334)
+
+Temporary. The [boundary](policies/boundary.json.tftpl) allows no function to assume a role. With `model_role_arn` set in this root's `terraform.tfvars`, it gains [one statement](policies/boundary-model-role.json.tftpl): the chat and model check roles may assume that one role. Apply this root yourself before deploying the setting, and again after clearing it. The pipeline's own roles are still denied `sts:AssumeRole`, and the plan check is unchanged: it reads resource addresses, not policies, so the boundary is what limits the role. See [the steps](../model-account/README.md#set-up).

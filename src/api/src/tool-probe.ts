@@ -7,6 +7,10 @@
  *   npm run probe:tools -- qwen gemma    only model IDs containing one of these
  *
  * Exits 1 if any model does not pass.
+ *
+ * It ignores the model role (MODEL_ROLE_ARN, #334), which only the deployed
+ * functions may assume: models are listed and called in the account of your own
+ * credentials. To check another account's models, use a profile for it.
  */
 import { BedrockClient } from '@aws-sdk/client-bedrock'
 import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime'

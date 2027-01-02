@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars, which Git ignores.
+
+# The account that runs the app, not the one you are applying this in.
+app_account_id = "<app-account-id>"
+
+# The app's region, if it is not us-east-1.
+# aws_region = "us-east-1"

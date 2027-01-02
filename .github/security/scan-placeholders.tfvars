@@ -12,3 +12,5 @@ allowed_sign_in_emails = ["user@example.com"]
 tools_enabled         = true
 web_search_enabled    = true
 invited_users         = { "user-3" = "user@example.com" }
+model_role_arn        = "arn:aws:iam::000000000000:role/scan-placeholder"
+app_account_id        = "000000000000"

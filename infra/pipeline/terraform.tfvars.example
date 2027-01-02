@@ -4,3 +4,6 @@ github_repository          = "your-name/your-fork"
 github_repository_id       = "0"
 github_repository_owner_id = "0"
 github_immutable_subject   = true
+
+# Temporary (#334): the same value as in infra/dev, while it is set there.
+# model_role_arn = "arn:aws:iam::<model-account-id>:role/conceptchat-model-invoke"

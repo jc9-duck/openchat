@@ -37,6 +37,8 @@ export interface Reply {
 
 export interface Deps {
   bedrock: Pick<BedrockRuntimeClient, 'send'>
+  /** Rejects if the models cannot be reached at all (models/model-account.ts). */
+  modelReady?(): Promise<void>
   dynamo: Pick<DynamoDBClient, 'send'>
   /** Starts the HTTP response. Called exactly once. */
   open(statusCode: number, headers: Record<string, string>): Reply
@@ -350,6 +352,15 @@ export async function handleChat(event: APIGatewayProxyEvent, deps: Deps): Promi
       (approved.length ? MAX_RESULTS_BYTES : 0) +
       TEMPLATE_TOKENS
     const searches = approved.filter((call) => call.server === SEARCH_SERVER_ID).length
+
+    // #334: before anything is taken or counted, so that a model role that
+    // cannot be assumed costs the user nothing.
+    try {
+      await deps.modelReady?.()
+    } catch {
+      console.error('chat_failed: model_role')
+      return refuse(503, 'unavailable')
+    }
 
     // Taken before the chat is counted, so that a refused user uses no chat.
     try {

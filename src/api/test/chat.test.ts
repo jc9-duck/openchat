@@ -50,6 +50,7 @@ interface Setup {
   body?: string | null
   claims?: object
   budgetMs?: number
+  modelReady?: () => Promise<void>
 }
 
 async function run(setup: Setup = {}) {
@@ -97,6 +98,7 @@ async function run(setup: Setup = {}) {
     env: { ...env, ...setup.env },
     now: () => new Date('2026-12-25T23:59:00Z'),
     budgetMs: setup.budgetMs ?? 1000,
+    ...(setup.modelReady && { modelReady: setup.modelReady }),
   })
 
   expect(opened).toHaveLength(1)
@@ -492,4 +494,20 @@ describe('which model is called', () => {
     expect(findChoice([], undefined, undefined, undefined)).toBe('unknown_model')
     expect(findChoice([{ id: IDS[0], efforts: ['none', 'high'] }], IDS[0])).toMatchObject({ effort: 'high' })
   })
+})
+
+// #334: the model is in another account, and its role cannot be assumed.
+test('a model role that cannot be assumed takes nothing, counts nothing and calls nothing', async () => {
+  const result = await run({
+    modelReady: async () => {
+      throw named('AccessDenied')
+    },
+  })
+
+  expect(result.status).toBe(503)
+  expect(result.lines).toEqual([{ code: 'unavailable' }])
+  expect(result.bedrock).not.toHaveBeenCalled()
+  // No count, no budget write, no record: `dynamo` sees every write but the budget's.
+  expect(result.dynamo).not.toHaveBeenCalled()
+  expect(logged).toEqual([['chat_failed: model_role']])
 })

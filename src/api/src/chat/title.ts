@@ -125,6 +125,14 @@ export async function makeTitle(
     ]
     const maxInputTokens = Buffer.byteLength(JSON.stringify([turns, SYSTEM]), 'utf8') + TEMPLATE_TOKENS
 
+    // #334: nothing is taken or counted if the model role cannot be assumed.
+    try {
+      await deps.modelReady?.()
+    } catch {
+      console.error('chat_title_failed: model_role')
+      return refused(503, 'unavailable')
+    }
+
     const budgets = budgetsFrom(env)
     const most = costMicroUsd(model.price, maxInputTokens, maxTokens, 0)
     if ((await takeFromBudget(deps.dynamo, budgets, sub, most)) === 'budget_used') return refused(402, 'budget_used')

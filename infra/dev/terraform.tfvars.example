@@ -77,3 +77,8 @@ hosted_zone_id   = "your-hosted-zone-id"
 
 # #4: only with the deploy pipeline (infra/pipeline/README.md). Keep it set.
 # role_boundary_name = "conceptchat-pipeline-boundary"
+
+# Temporary (#334): call models through a role in another AWS account while this
+# one's model limits are zero. Blank, or left out, calls models in this account.
+# See infra/model-account/README.md.
+# model_role_arn = "arn:aws:iam::<model-account-id>:role/conceptchat-model-invoke"

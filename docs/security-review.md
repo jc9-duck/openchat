@@ -47,6 +47,8 @@ Each row is what the OpenTofu grants. "Own logs" means `logs:CreateLogStream` an
 | Each user's KMS key | The account may administer it but not use it; only the role above, with the owner's `sub` (or, for an unpinned invited slot, its session tag, #234) may encrypt and decrypt |
 | API Gateway logging role | AWS's managed policy, for every API in the account and Region (AWS requires one account-wide role) |
 
+**With `model_role_arn` set (#334, temporary, added after this review):** the chat function and model check may also `sts:AssumeRole` that one role, in [another account](../infra/model-account/README.md). The role may only stream from the same model families, with the same names denied, and trusts only those two roles of the app account. Their own Bedrock permission stays, unused. With it blank nothing is added. Whether the other account logs or retains prompts is not checked by any code.
+
 Functions are invoked only by their own API routes, user pool or schedule. No IAM users or access keys are created.
 
 **Broader than the minimum, and left so:**

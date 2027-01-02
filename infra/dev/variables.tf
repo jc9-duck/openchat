@@ -604,3 +604,19 @@ variable "role_boundary_name" {
   type        = string
   default     = null
 }
+
+# ---------------------------------------------------------------------------
+# #334: run models through another account (temporary).
+# ---------------------------------------------------------------------------
+
+variable "model_role_arn" {
+  description = "Temporary: ARN of a role in another AWS account (output role_arn of infra/model-account) that the chat and model check functions assume for every model call. Blank (the default) calls models in this account. The other account is billed, and prompts are processed there."
+  type        = string
+  default     = ""
+  nullable    = false
+
+  validation {
+    condition     = var.model_role_arn == "" || can(regex("^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_-]+$", var.model_role_arn))
+    error_message = "Give the ARN of one IAM role, without a path or wildcards, or leave it blank."
+  }
+}

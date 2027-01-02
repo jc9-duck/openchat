@@ -7,6 +7,7 @@
 | `bootstrap/` | One-time creation of the remote-state bucket | `bootstrap/terraform.tfstate` |
 | `dev/` | The single development root configuration (static frontend, Cognito, API, chat, saved conversations and memory, model check, tools) | `dev/terraform.tfstate` |
 | [`pipeline/`](pipeline/README.md) | Optional: the roles GitHub Actions deploys with, and the alert on their use (#4) | `pipeline/terraform.tfstate` |
+| [`model-account/`](model-account/README.md) | Temporary, off unless you apply it: a role in **another account** to call models through (#334) | Local file in the folder, ignored |
 | [`tag-test/`](tag-test/README.md) | Temporary test for #234, off unless you apply it. Not part of `deploy.sh`. Remove it once answered | Local file outside the checkout |
 
 ## Deploy your own copy
@@ -687,6 +688,7 @@ Set these in `dev/terraform.tfvars` (or `TF_VAR_*`) and apply. No code change is
 | `tester_budget_usd` | `5` | What each user may spend, once ([spending budgets](#spending-budgets-228)) |
 | `usage_audit_mode` | `metadata` | `strict` writes no usage record ([what is kept](../docs/data-kept.md)) |
 | `usage_audit_retention_days` | `90` | Days a per-reply usage record is kept; applies to new ones |
+| `model_role_arn` | blank | Temporary (#334): a role in [another account](model-account/README.md) to call models through. Blank calls them in this account |
 
 Request rate is fixed in `api.tf`: one chat every 10 seconds (burst 3) on the live API and every 20 seconds (burst 2) on the local one. [Comparing two models](../src/web/README.md#compare-two-models-199) sends two at once. A reserved concurrency needs spare account concurrency: check `aws lambda get-account-settings` first.
 
@@ -697,6 +699,8 @@ Bedrock model invocation logging can record every prompt and reply, which would 
 ```bash
 aws bedrock get-model-invocation-logging-configuration --region us-east-1
 ```
+
+With [`model_role_arn`](model-account/README.md) set (temporary, #334), prompts are processed in another account, which this check does not cover: check that account by hand.
 
 Empty output, or no `loggingConfig`, means off. The identity you deploy with needs `bedrock:GetModelInvocationLoggingConfiguration` ([API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_GetModelInvocationLoggingConfiguration.html); `AdministratorAccess` includes it).
 
@@ -1147,6 +1151,8 @@ owner_tag        = "<the Owner tag your resources already have>"
 
 **This permanently deletes all saved conversations, memories, usage records, and users, and it has not been tried.** Work in your own clone. The edits below turn off deletion guards, so do not commit them to a deployment you mean to keep. If you never turned Cognito on, skip the parts about it.
 
+If you applied [`model-account/`](model-account/README.md), destroy it too, with that account's credentials.
+
 1. Sign in, load your settings, and build, because OpenTofu reads the built files even to destroy:
 
    ```bash
@@ -1219,6 +1225,8 @@ tofu -chdir=infra/dev init -backend=false
 tofu -chdir=infra/dev validate
 tofu -chdir=infra/bootstrap init -backend=false
 tofu -chdir=infra/bootstrap validate
+tofu -chdir=infra/model-account init -backend=false
+tofu -chdir=infra/model-account validate
 node --test tests/infra/pre-sign-up.test.mjs
 (cd src/api && npm ci && npm run lint && npm run typecheck && npm test && npm run build)
 ```

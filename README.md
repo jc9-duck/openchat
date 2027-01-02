@@ -231,6 +231,14 @@ Models run on Amazon Bedrock inside AWS. These send something beyond your own re
 
 Arguments and queries can include your words. Zero Data Retention covers only what this app stores ([what it still keeps](docs/adr/0001-zero-data-retention.md#consequences)).
 
+### Models through another account (temporary)
+
+Off by default. A new AWS account can start with model limits of zero, so the deployer can set `model_role_arn` to call models through a role in [another AWS account](infra/model-account/README.md) until the limits arrive. While it is set:
+
+- **Billing:** model use is billed to that account. This account's AWS budget does not see it. The app's chat caps and user budgets still apply.
+- **Privacy:** prompts are processed in that account, so its Bedrock invocation logging must be off and its data retention mode `none`. The deploy script cannot check them.
+- **Setup and undo:** [the steps](infra/model-account/README.md#set-up). To go back, clear the setting, deploy, and destroy the role. No code change.
+
 ## Where work is tracked
 
 GitHub is the source of truth for current scope and status:
