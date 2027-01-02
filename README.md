@@ -9,12 +9,12 @@ ConceptChat is how a security practitioner thinks an AI chat tool should work. Y
 
 - **Zero Data Retention by default:** a new conversation is not saved unless you say so.
 - **Per-user encryption:** what you save is encrypted with a key for your account alone.
-- **Open-weight models** on Amazon Bedrock, in the AWS account of whoever runs the copy (yours, if you run your own), not a closed consumer AI product.
+- **Open-weight models** on Amazon Bedrock, not a closed consumer AI product.
 - **No tool or web search runs on its own:** both stay off until you turn them on, and each call waits for your approval.
 - **Open source:** inspect it, challenge it, run your own.
 - **Bring your own key:** coming soon. Today only whoever runs a copy can set it up, by naming an existing AWS KMS key for a user.
 
-Know the limits. This is not end-to-end encryption: the server reads your messages, and whoever runs a copy could change who has access. Amazon Bedrock processes every message, and AWS may check it automatically for abuse. Zero Data Retention covers only what this app stores, and some records are still kept.
+Know the limits. This is not end-to-end encryption: the server reads your messages, and whoever runs a copy could change who has access. Amazon Bedrock processes every message, and AWS may check it automatically for abuse. The models normally run in the same AWS account as the rest of the copy; whoever runs it can have them run in another AWS account for a time, and that account’s logging and retention settings then apply to your messages. Zero Data Retention covers only what this app stores, and some records are still kept.
 
 It is a proof of concept: an individual’s project for learning and demonstration, not a commercial service.
 
@@ -59,7 +59,7 @@ Only accounts that whoever runs this copy has approved. There is no public sign-
 
 - Replies can be wrong or made up, even when they sound sure. Check anything that matters.
 - Web search results are written by strangers and can be wrong or hostile. A link you can click is one no check found against, which is not the same as safe.
-- Keeping two real users’ data apart, saving across two devices, the spending limits have not been tried live, and many newer features have no recorded live test.
+- Keeping two real users’ data apart, saving across two devices, and the spending limits have not been tried live, and many features have no recorded live test.
 - These claims have been tested internally, not independently reviewed, and [some are not yet proven](https://github.com/jc9-duck/conceptchat#not-yet-proven). It’s open source, so test it yourself and tell us what you find by [filing a GitHub issue](https://github.com/jc9-duck/conceptchat/issues/new). Found a security flaw? [Report it privately](https://github.com/jc9-duck/conceptchat/security/advisories/new), not in a public issue.
 <!-- about:end -->
 
@@ -67,21 +67,23 @@ Only accounts that whoever runs this copy has approved. There is no public sign-
 
 ConceptChat (formerly OpenChat) is a working name.
 
-**Status: proof of concept, before its first release.** The code has:
+**Status: proof of concept. Release 1.0.0 is the first.** The code has:
 
 - Google sign-in limited to approved accounts, with streamed chat on [open-weight models](config/README.md) that the app finds and tests on Amazon Bedrock (the newest working NVIDIA Nemotron by default), and editing of earlier messages.
+- Comparing two models side by side, and highlighted code in replies.
 - Saving conversations by choice, behind a Zero Data Retention switch, with titles, rename, search, archive and export.
 - Memories, custom instructions and projects.
 - A daily and monthly chat cap, a spending budget for each account, and usage records without content.
 - [Tools from approved MCP servers](docs/mcp-tools-design.md) and [web search](docs/web-search-design.md) (AWS's Web Search, outside Zero Data Retention), off unless the deployer turns them on; each call and each query waits for the user's approval.
 
-The owner's copy runs version 0.59.1, deployed on 2027-01-01. The owner says the new screens look good in testing, but no feature-by-feature result is recorded; see [current status](#current-status). What is left before a first release is on the [v1.0.0 checklist](https://github.com/jc9-duck/conceptchat/issues/273). GitHub Actions checks pull requests; a [deploy pipeline](infra/pipeline/README.md) is built but off until it is set up, and has not been run.
+Since 2027-01-02 the owner's copy, at conceptchat.jeffcooper.dev, has run in a new AWS account, with nothing carried over from the old one. Its `/version.json` reported version 0.61.2 (commit `6460e0e`) that day, before 1.0.0 was deployed. Its model calls go [through another account](#models-through-another-account-temporary) for now. The owner has tried sign-in and chat on it; other live results below were recorded on the old account's copy and have not been repeated. The checks waived for 1.0.0 are in the [release notes](docs/releases/v1.0.0.md#waived-to-release) and on the [v1.0.0 checklist](https://github.com/jc9-duck/conceptchat/issues/273). GitHub Actions checks and scans pull requests; a [deploy pipeline](infra/pipeline/README.md) is built but off until it is set up, and has not been run.
 
 ## Not yet proven
 
-These are built, but not shown to work live:
+These are built, but not shown to work live. None of the live results recorded before 2027-01-02 has been repeated on the copy in the new account.
 
-- **Newest features:** editing a message (#60), generated titles and rename (#56), export (#62), search and archive (#61), and saving at first sign-in for invited users (#234, nobody invited yet) are deployed (version 0.59.1), with no recorded live test of each.
+- **In the new account:** only sign-in and chat have been tried. Comparing two models, highlighted code and the shield button's change (#336) have no recorded live test.
+- **Newest features:** editing a message (#60), generated titles and rename (#56), export (#62), search and archive (#61), and saving at first sign-in for invited users (#234, nobody invited yet) are deployed, with no recorded live test of each.
 - **Custom instructions and projects (#285, #284),** with the About you box and reply styles (#298) and moving a chat between projects (#297): deployed, with no recorded live test.
 - **The side menu (#302)** and its sections opening in place (#315): deployed, with no recorded test of each, and none on a real phone.
 - **A user's own KMS key** (`kms_key_arn`, [named by the deployer](infra/README.md#saved-conversations-139)): no live test is recorded.
@@ -143,6 +145,8 @@ The first release is intentionally bounded: responsive text chat for a few appro
 
 ## Current status
 
+"Deployed" with a date or version below says when a part first reached the owner's copy. The copy now in the new account runs the code of `main` as of version 0.61.2; what was checked live before 2027-01-02 was checked on the old account's copy. Which optional features are set up in the new account (tools, web search, per-user keys, alarm subscription) is not recorded here.
+
 | Area | State |
 | --- | --- |
 | [Site](infra/README.md#static-frontend-f-12) on CloudFront (Free plan) with WAF, custom domain or CloudFront address | Deployed with a custom domain. The owner confirmed on 2026-12-31 that the site works at its new address. The CloudFront address mode has not been deployed |
@@ -156,15 +160,15 @@ The first release is intentionally bounded: responsive text chat for a few appro
 | [Daily model check](config/README.md#daily-check) that leaves failing models out of the picker (#154) | Deployed |
 | [Discovery of open-weight models](config/README.md#which-models-are-offered), with no hand-picked list (#162, #171), grouped by publisher | Deployed. The check offers 6 models (2027-01-01); Bedrock marks the other 10 of the 16 found on 2026-12-28 Legacy |
 | Markdown rendering, copy, last-reply regeneration, and [light and dark mode](src/web/README.md#light-and-dark-257) | Deployed |
-| [Syntax highlighting and the language name](src/web/README.md#code-blocks-31) on code blocks in replies (#31) | Built, not deployed. Automated tests and local screenshots |
-| [Comparing two models](src/web/README.md#compare-two-models-199) side by side (#199) | Built; not deployed. Automated tests only |
+| [Syntax highlighting and the language name](src/web/README.md#code-blocks-31) on code blocks in replies (#31) | Deployed on 2027-01-02 (version 0.61.2). Automated tests and local screenshots; no live test recorded |
+| [Comparing two models](src/web/README.md#compare-two-models-199) side by side (#199) | Deployed on 2027-01-02 (version 0.61.2). Automated tests only; no live test recorded |
 | [Editing a message](src/web/README.md#editing-a-message-60), keeping earlier versions (#60) | Deployed on 2027-01-01 (version 0.59.1). No feature-by-feature test is recorded |
 | [Main page](src/web/README.md#main-page-283) for signed-out visitors, with the architecture diagram (#283, #289), built from [docs/about.md](docs/about.md) (#291) | Deployed on 2026-12-31 |
 | Keyboard focus, phone layout and target size fixes (#39) | Deployed on 2026-12-31, and those for Rename, Move, export and the privacy button's name on 2027-01-01 (version 0.59.1). Real phone, screen reader, Safari and Edge checks are [not done](https://github.com/jc9-duck/conceptchat/issues/39) |
 | [Side menu](src/web/README.md#layout) holding the settings, slid out from the left (#302), with sections opening in place (#315) | Deployed on 2027-01-01 (version 0.59.1). No feature-by-feature test is recorded, and none on a real phone or in Safari |
 | [Preflight caching and limits](infra/README.md#base-api-f-16-f-17) on the APIs (#294) | Deployed on 2027-01-01. The cached preflight has not been checked in a browser |
 | TLS 1.2 minimum on the APIs (#218) | Deployed on 2026-12-31 and [checked live](https://github.com/jc9-duck/conceptchat/issues/218): TLS 1.2 works and TLS 1.1 is refused |
-| Notices behind icons, and a shield button for Zero Data Retention (#263, #272) that only opens its panel and says "ZDR" while on (#336) | Notices and shield deployed on 2026-12-31. The owner says the new screen looks better; each control has not been checked live. The #336 change is not deployed |
+| Notices behind icons, and a shield button for Zero Data Retention (#263, #272) that only opens its panel and says "ZDR" while on (#336) | Notices and shield deployed on 2026-12-31. The owner says the new screen looks better; each control has not been checked live. The #336 change was deployed on 2027-01-02 (version 0.61.2), with no live test recorded |
 | [Deployment email](infra/README.md#deployment-email-269) to the alarm subscribers (#269) | The owner received one on 2026-12-31 |
 | [Installs and builds during a deploy run without the AWS session](infra/README.md#deploy-or-update) (#177) | In `deploy.sh`. Sandboxed on macOS only; covered by [tests](tests/infra/isolate.test.mjs), with the sandbox test run only on macOS |
 | [Tools from MCP servers](docs/mcp-tools-design.md) with approval of each call (#150), off unless the deployer sets [`tools_enabled`](infra/README.md#tools-gateway-150) | Deployed with the AWS Knowledge server; tool calls made in the app. Saving tool calls has not been tested live. [Live checks](https://github.com/jc9-duck/conceptchat/issues/196) are open |

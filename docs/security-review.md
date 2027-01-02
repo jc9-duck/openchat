@@ -19,7 +19,7 @@ Read on `main` at commit `887a1a6`, again without running anything against AWS o
 
 No IAM or KMS grant changed since the first pass.
 
-Hardening added with #6, not yet deployed: a title request is refused for a blocked site like a chat message; the site adds `Permissions-Policy` and `Cross-Origin-Opener-Policy`; and preflight and error answers from API Gateway add the same HSTS and `nosniff` headers as the functions.
+Hardening added with #6, deployed on 2027-01-02 (version 0.61.2) and not checked live: a title request is refused for a blocked site like a chat message; the site adds `Permissions-Policy` and `Cross-Origin-Opener-Policy`; and preflight and error answers from API Gateway add the same HSTS and `nosniff` headers as the functions.
 
 ## Changed by the first pass
 
