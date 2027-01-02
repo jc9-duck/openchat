@@ -244,10 +244,8 @@ const NOTE = 'Memories you add are saved, even when this is On.'
 test('the switch says memories are saved, On or Off, with no memories', async () => {
   const user = start()
   await waitFor(() => expect(memoryCalls()).toHaveLength(1))
-  // The first press in an empty chat turns it off; the switch turns it back on.
   await user.click(screen.getByRole('button', { name: /^Privacy/ }))
   const toggle = screen.getByRole('switch', { name: 'Zero Data Retention' })
-  await user.click(toggle)
   expect(toggle).toBeChecked()
   expect(screen.getByText(NOTE)).toBeVisible()
   expect(screen.getByText(NOTE).closest('details')).toBeNull()

@@ -94,7 +94,7 @@ export function Welcome({ onClose }: { onClose: () => void }) {
           them. Web results may be wrong or hostile, and a link you can click is only one no check found against, not a safe one.
         </p>
         <p>
-          If you turn Zero Data Retention off (with its switch, or your first press of the shield in an empty chat), the conversation is saved, including any tool calls and their results (for
+          If you turn Zero Data Retention off with its switch, the conversation is saved, including any tool calls and their results (for
           a web search, only the query and source links),
           encrypted with a key for your account. This is
           not end-to-end encryption: the server reads your messages, and whoever runs this copy of ConceptChat could change

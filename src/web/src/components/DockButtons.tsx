@@ -2,7 +2,7 @@
 // that nothing but a problem is written under the box.
 import { canSearch, searchOn, type ChatStore, type Snapshot } from '../chat/store'
 import { SEARCH_ID } from '../chat/tools'
-import { cannotSave, saveAttention } from './panels'
+import { saveAttention } from './panels'
 
 /**
  * The first press turns web search on and shows what that means. Later presses
@@ -47,19 +47,16 @@ export function SearchButton({
 }
 
 /**
- * Like the globe: the first press in an empty chat turns Zero Data Retention
- * off, so that the chat is saved, and shows what that means. It never turns it
- * on, which deletes a copy, and never stores messages already there. Filled
- * while on; a dot says there is something to read.
+ * Only opens and closes the privacy panel: the switch there is what changes
+ * Zero Data Retention (#336). Lit with a filled shield and "ZDR" while on, amber
+ * and "Saved" while off; a dot says there is something to read.
  */
 export function PrivacyButton({
-  store,
   state,
   open,
   seen,
   onPress,
 }: {
-  store: ChatStore
   state: Snapshot
   open: boolean
   seen: boolean
@@ -69,9 +66,7 @@ export function PrivacyButton({
   const off = state.retention === 'off'
   const attention = saveAttention(state)
   const words = on ? 'Zero Data Retention is on' : 'Zero Data Retention is off'
-  const startsSaving =
-    !seen && on && state.messages.length === 0 && state.busy === null && !cannotSave(state) && state.notice === null
-  const shown = off && !attention ? 'Saved' : ''
+  const shown = on ? 'ZDR' : off && !attention ? 'Saved' : ''
   const className = ['icon-button', on && 'icon-button-private', off && 'icon-button-amber', (off || attention) && 'pulse']
     .filter(Boolean)
     .join(' ')
@@ -83,10 +78,7 @@ export function PrivacyButton({
       // The word on the button is part of its name, so that saying it works (#39).
       aria-label={`Privacy: ${shown && `${shown}. `}${words}. Details`}
       title={words}
-      onClick={() => {
-        if (startsSaving) store.toggleRetention()
-        onPress()
-      }}
+      onClick={onPress}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3l8 3v6c0 4.6-3.3 8-8 9-4.7-1-8-4.4-8-9V6z" />
